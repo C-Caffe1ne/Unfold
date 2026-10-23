@@ -36,6 +36,16 @@
   - `dockFollowsSettingsWindowVerified` 참: 실제 AppKit 활성화 정책이 창이 열린 동안 Regular, 닫은 뒤 Accessory, 다시 연 뒤 Regular였다.
   - `petLeavePromptVerified` 참: 이름만 쓴 초안에서 홈으로 가면 저장 확인 창이 뜨고, 취소하면 초안과 펫 관리 선택이 남았다(`pet-leave-prompt.png`).
 
+## CPU 첫 값 (같은 날 추가)
+
+- 원인: 타이머 바가 보일 때마다 측정 세션을 새로 시작한다. CPU 사용률은 두 표본의 차이라 첫 표본으로는 계산할 수 없고, 두 번째 표본이 5초 뒤에 와서 CPU만 약 5초 늦게 표시됐다. 메모리는 표본 하나로 바로 표시된다.
+- 수정: CPU 기준 표본 직후에는 다음 표본을 1초 뒤에 받고, 이후에는 5초 주기를 유지한다(`SystemResourceMonitor`).
+- 자동 검사:
+  - 새 검사(5초 기본 주기에서 첫 CPU 값이 0.9~2초 안에 나오고, 다음 1.5초 동안 추가 표본이 없음)는 수정 전 2초 뒤에도 값이 없어 실패했고, 수정 후 통과했다.
+  - `SystemResourceMonitorTests`·`PetSystemResourcesUiTests` 29개가 통과했다.
+- 실제 macOS 측정(빌드된 `SystemResourceMonitor` + 네이티브 원본): 메모리 0.04초, 첫 CPU 1.02초, 이후 6.02·11.03초.
+- 타이머 바 화면에서 직접 시간을 잰 것은 아니다.
+
 ## 검증 경계
 
 - Dock 아이콘과 앱 메뉴 막대가 실제로 나타나고 사라지는 모습은 화면으로 보지 않았다. 활성화 정책 값만 확인했다.

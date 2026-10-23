@@ -44,6 +44,22 @@ public class SystemResourceMonitorTests
     }
 
     [Fact]
+    public async Task TheFirstCpuValueArrivesWithinASecondThenSamplingKeepsTheInterval()
+    {
+        var source = new TestSource((call, _) => Reading(call));
+        using var monitor = new SystemResourceMonitor(source, dispatch: action => action());
+        var shown = System.Diagnostics.Stopwatch.StartNew();
+        monitor.SetActive(true, true);
+        for (var attempt = 0; attempt < 200 && monitor.Current.CpuPercent is null; attempt++)
+            await Task.Delay(10, TestContext.Current.CancellationToken);
+        Assert.Equal(80d, monitor.Current.CpuPercent);
+        Assert.InRange(shown.Elapsed, TimeSpan.FromSeconds(0.9), TimeSpan.FromSeconds(2));
+        await Task.Delay(TimeSpan.FromSeconds(1.5), TestContext.Current.CancellationToken);
+        Assert.Equal(2, source.Calls); // After the first value, the 5-second cadence resumes.
+        monitor.SetActive(false, true);
+    }
+
+    [Fact]
     public async Task ResetAndReopeningDiscardThePreviousCpuBaseline()
     {
         var clock = new TestClock();
