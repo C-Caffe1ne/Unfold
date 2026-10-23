@@ -215,16 +215,59 @@ public class UiAuditRegressionTests
     }
 
     [AvaloniaFact]
-    public async Task SettingsExitReturnsToTheDraftAndCancelPreservesIt()
+    public async Task LeavingPetManagementWithChangesAsksAndLeavesOnlyOnceTheDraftIsResolved()
     {
         using var scope = new SettingsScope(); var window = scope.Window;
         Press(window, "SettingsNavPacks"); PetLibraryTestNavigation.OpenBuilder(window); Layout(window);
         Find<TextBox>(window, "CustomPetName").Text = "작성 중인 친구";
         Press(window, "SettingsNavTimer"); Layout(window);
-        var close = window.CanCloseDraft(); Layout(window);
-        Assert.NotNull(Find<TextBox>(window, "CustomPetName"));
-        Choice(Assert.Single(window.OwnedWindows), "취소"); Assert.False(await close);
+        var prompt = Assert.Single(window.OwnedWindows);
+        Assert.Equal(["계속 작성", "버리기", "취소"], prompt.GetVisualDescendants().OfType<Button>().Select(b => b.Content as string).OfType<string>());
+        Choice(prompt, "취소"); await Until(() => window.OwnedWindows.Count == 0);
         Assert.Equal("작성 중인 친구", Find<TextBox>(window, "CustomPetName").Text);
+        Assert.Contains("선택됨", AutomationProperties.GetName(Find<Button>(window, "SettingsNavPacks")));
+        Press(window, "SettingsNavReview"); Layout(window);
+        Choice(Assert.Single(window.OwnedWindows), "버리기");
+        await Until(() => AutomationProperties.GetName(Find<Button>(window, "SettingsNavReview"))?.Contains("선택됨") == true);
+        Press(window, "SettingsNavPacks"); Layout(window);
+        Assert.DoesNotContain(window.GetVisualDescendants().OfType<TextBox>(), text => text.Name == "CustomPetName");
+        Assert.True(Find<TextBox>(window, "PetLibrarySearch").IsEffectivelyVisible);
+    }
+
+    [AvaloniaFact]
+    public void LeavingAnUnchangedEditorResetsPetManagementToTheLibrary()
+    {
+        using var scope = new SettingsScope(); var window = scope.Window;
+        Press(window, "SettingsNavPacks"); PetLibraryTestNavigation.OpenBuilder(window); Layout(window);
+        Assert.True(Find<TextBox>(window, "CustomPetName").IsEffectivelyVisible);
+        Press(window, "SettingsNavTimer"); Layout(window);
+        Assert.Empty(window.OwnedWindows);
+        Assert.Contains("선택됨", AutomationProperties.GetName(Find<Button>(window, "SettingsNavTimer")));
+        Press(window, "SettingsNavPacks"); Layout(window);
+        Assert.DoesNotContain(window.GetVisualDescendants().OfType<TextBox>(), text => text.Name == "CustomPetName");
+        Assert.True(Find<TextBox>(window, "PetLibrarySearch").IsEffectivelyVisible);
+    }
+
+    [AvaloniaFact]
+    public async Task LeavingWithASaveableDraftOffersToSaveIt()
+    {
+        using var temp = new TempDirectory(); var output = Path.Combine(temp.Path, "friend.unfoldpet");
+        var owner = new Window { Width = 860, Height = 680 };
+        using var view = new CustomPetView(owner, _ => Task.CompletedTask,
+            chooseMedia: () => Task.FromResult<string?>(CustomPetDraftTests.Fixture()), chooseOutput: () => Task.FromResult<string?>(output), showHeader: false);
+        owner.Content = view; owner.Show(); Layout(owner);
+        try
+        {
+            Find<TextBox>(owner, "CustomPetName").Text = "새 친구";
+            Press(owner, "CustomPetFile_idle"); await Until(() => !view.IsBusy);
+            var leaving = view.CanCloseDraft(leaving: true); Layout(owner);
+            var prompt = Assert.Single(owner.OwnedWindows);
+            Assert.Equal(["저장", "버리기", "취소"], prompt.GetVisualDescendants().OfType<Button>().Select(b => b.Content as string).OfType<string>());
+            Assert.Contains(prompt.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == L.T("저장하지 않고 나가면 작성 중인 이름과 행동 배정이 사라져요."));
+            Choice(prompt, "저장");
+            Assert.True(await leaving); Assert.False(view.HasUnsavedChanges); Assert.True(File.Exists(output));
+        }
+        finally { foreach (var dialog in owner.OwnedWindows.ToArray()) dialog.Close(); owner.Close(); }
     }
 
     [AvaloniaFact]
@@ -265,7 +308,7 @@ public class UiAuditRegressionTests
             Layout(window);
         }
         var scroll = Find<ScrollViewer>(window, "PageBodyScroll"); scroll.ScrollToEnd(); Layout(window);
-        Press(window, "SettingsNavTimer"); Layout(window);
+        // Leaving closes the editor, so re-enter the open editor through its sidebar entry.
         EnterPetPage();
         var name = Find<TextBox>(window, glb ? "GlbPetName" : "CustomPetName");
         Assert.True(name.IsFocused); Assert.True(name.IsEnabled); Assert.True(name.IsEffectivelyVisible);

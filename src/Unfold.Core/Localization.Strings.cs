@@ -170,8 +170,6 @@ public static partial class L
         ["설정"] = new("Settings", "設定", "设置"),
         ["타이머 중지"] = new("Stop timer", "タイマーを停止", "停止计时器"),
         ["Unfold 종료"] = new("Quit Unfold", "Unfoldを終了", "退出 Unfold"),
-        ["Unfold를 종료할까요?"] = new("Quit Unfold?", "Unfoldを終了しますか？", "要退出 Unfold 吗？"),
-        ["Unfold를 종료하면 타이머와 휴식 알림도 종료돼요."] = new("Quitting Unfold also stops the timer and break reminders.", "Unfoldを終了すると、タイマーと休憩のお知らせも終了します。", "退出 Unfold 后，计时器和休息提醒也会停止。"),
         ["종료"] = new("Quit", "終了", "退出"),
         ["취소"] = new("Cancel", "キャンセル", "取消"),
         // AppUpdates
@@ -263,6 +261,8 @@ public static partial class L
         ["펫 팩을 저장했어요."] = new("Saved the pet pack.", "ペットパックを保存しました。", "已保存宠物包。"),
         ["파일 작업이 끝난 뒤 종료해 주세요."] = new("Please quit after the file work finishes.", "ファイルの処理が終わってから終了してください。", "请在文件操作完成后再退出。"),
         ["작성 중인 펫을 저장할까요?"] = new("Save the pet you're making?", "作成中のペットを保存しますか？", "要保存正在创建的宠物吗？"),
+        ["저장하지 않고 나가면 작성 중인 이름과 행동 배정이 사라져요."] = new("If you leave without saving, the name and action assignments you're working on will be lost.", "保存せずに移動すると、作成中の名前と動作の割り当ては失われます。", "不保存就离开，正在编辑的名称和动作分配将会丢失。"),
+        ["파일 작업이 끝난 뒤 이동해 주세요."] = new("Wait for the file task to finish before leaving.", "ファイル処理が終わってから移動してください。", "请等文件处理完成后再离开。"),
         ["저장하지 않고 종료하면 작성 중인 이름과 행동 배정이 사라져요."] = new("If you quit without saving, the name and action assignments you're working on will be lost.", "保存せずに終了すると、作成中の名前と動作の割り当ては失われます。", "若不保存就退出，正在编辑的名称和动作分配将会丢失。"),
         ["펫 이름과 필수 ‘기본’을 넣고 가져온 파일을 배정하면 저장할 수 있어요. 계속 작성하거나 초안을 버릴 수 있어요."] = new("You can save once the pet has a name and a file for the required ‘Default’ action. Keep working or discard the draft.", "ペットの名前と必須の「基本」を入れ、読み込んだファイルを割り当てると保存できます。作成を続けるか、下書きを破棄できます。", "填写宠物名称并为必需的“默认”分配导入的文件后即可保存。你可以继续编辑或放弃草稿。"),
         ["저장하고 종료"] = new("Save and quit", "保存して終了", "保存并退出"),

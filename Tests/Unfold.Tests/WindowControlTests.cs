@@ -114,7 +114,7 @@ public class WindowControlTests
         public Scope()
         {
             Environment.SetEnvironmentVariable("UNFOLD_DATA_DIR", temp.Path);
-            Runtime = new(lifetime) { ConfirmActionOverride = (_, _, _) => Task.FromResult(0) };
+            Runtime = new(lifetime);
             Window = new(Runtime); Window.Show(); Layout(Window);
         }
         public void Dispose()

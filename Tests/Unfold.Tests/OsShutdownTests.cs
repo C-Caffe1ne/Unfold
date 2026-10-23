@@ -32,7 +32,6 @@ public class OsShutdownTests
         var request = await scope.RequestShutdown(true);
 
         Assert.False(request.Cancel);
-        Assert.Equal(0, scope.Confirmations);
         Assert.True(closed);
         Assert.Null(scope.Runtime.ActivePet);
         Assert.Empty(scope.Lifetime.Windows);
@@ -51,7 +50,6 @@ public class OsShutdownTests
         var request = await scope.RequestShutdown(true);
 
         Assert.False(request.Cancel);
-        Assert.Equal(0, scope.Confirmations);
         Assert.True(scope.Service.Disposed);
         Assert.Equal(0, scope.Service.SignOutCalls);
         Assert.Equal(0, scope.Service.ClearCalls);
@@ -61,40 +59,41 @@ public class OsShutdownTests
     }
 
     [AvaloniaFact]
-    public async Task OsShutdownDoesNotWaitForAnAlreadyPendingManualQuit()
+    public async Task OsShutdownDoesNotWaitForAManualQuitThatIsAskingToSave()
     {
         using var scope = new Scope();
         await scope.Runtime.Start(false, true);
-        var confirmation = new TaskCompletionSource<int>();
-        scope.Runtime.ConfirmActionOverride = (_, _, _) => { scope.Confirmations++; return confirmation.Task; };
+        var settings = Assert.IsType<SettingsWindow>(scope.Lifetime.MainWindow);
+        settings.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "SettingsNavPacks")
+            .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Dispatcher.UIThread.RunJobs(); PetLibraryTestNavigation.OpenBuilder(settings);
+        settings.GetVisualDescendants().OfType<TextBox>().Single(input => input.Name == "CustomPetName").Text = "저장하지 않은 펫";
         var quit = scope.Runtime.Quit();
-        Assert.False(quit.IsCompleted);
+        for (var i = 0; i < 100 && settings.OwnedWindows.Count == 0; i++)
+        { Dispatcher.UIThread.RunJobs(); await Task.Delay(10, TestContext.Current.CancellationToken); }
+        Assert.Single(settings.OwnedWindows); Assert.False(quit.IsCompleted);
 
         var request = await scope.RequestShutdown(true);
 
         Assert.False(request.Cancel);
-        Assert.Equal(1, scope.Confirmations);
         Assert.Empty(scope.Lifetime.Windows);
         Assert.Equal(1, scope.Exits);
-        confirmation.SetResult(0);
         await quit;
         Assert.Equal(1, scope.Exits);
     }
 
     [AvaloniaFact]
-    public async Task NonWindowsShutdownRequestStillAsksForConfirmationAndCanBeCancelled()
+    public async Task NonWindowsShutdownRequestQuitsWithoutConfirmation()
     {
         using var scope = new Scope();
         await scope.Runtime.Start(false, true);
-        var settings = Assert.IsType<SettingsWindow>(scope.Lifetime.MainWindow);
 
         var request = await scope.RequestShutdown(false);
 
+        // Unfold cancels the platform request and ends through its own quit.
         Assert.True(request.Cancel);
-        Assert.Equal(1, scope.Confirmations);
-        Assert.True(settings.IsVisible);
-        Assert.Contains(settings, scope.Lifetime.Windows);
-        Assert.Equal(0, scope.Exits);
+        Assert.Null(scope.Runtime.ActivePet);
+        Assert.Equal(1, scope.Exits);
     }
 
     private sealed class Scope : IDisposable
@@ -104,14 +103,13 @@ public class OsShutdownTests
         public ClassicDesktopStyleApplicationLifetime Lifetime { get; } = new() { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         public FakeAccountService Service { get; } = new();
         public AppRuntime Runtime { get; }
-        public int Confirmations, Exits;
+        public int Exits;
         public Scope()
         {
             Environment.SetEnvironmentVariable("UNFOLD_DATA_DIR", temp.Path);
             typeof(ClassicDesktopStyleApplicationLifetime).GetMethod("BeforeInit", BindingFlags.NonPublic | BindingFlags.Instance)!
                 .Invoke(Lifetime, null);
             Runtime = new(Lifetime) { AccountServiceFactory = () => Service };
-            Runtime.ConfirmActionOverride = (_, _, _) => { Confirmations++; return Task.FromResult(1); };
             Lifetime.Exit += (_, _) => Exits++;
         }
         public async Task<ShutdownRequestedEventArgs> RequestShutdown(bool windowsSessionEnding)

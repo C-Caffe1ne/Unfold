@@ -108,7 +108,6 @@ public class PurchaseGateTests
         Dispatcher.UIThread.RunJobs();
         scope.Home.GetVisualDescendants().OfType<TextBox>().Single(c => c.Name == "CustomPetName").Text = "미저장 펫";
         scope.Service.Purchase = PurchaseAccess.Revoked; await scope.Runtime.RecheckPurchaseAccess();
-        scope.Runtime.ConfirmActionOverride = (_, _, _) => Task.FromResult(0);
         var pending = scope.Runtime.Quit();
         for (var i = 0; i < 100 && scope.Runtime.ActiveAccount!.OwnedWindows.Count == 0; i++)
         { Dispatcher.UIThread.RunJobs(); await Task.Delay(10, TestContext.Current.CancellationToken); }

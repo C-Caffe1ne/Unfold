@@ -639,19 +639,20 @@ internal sealed class CustomPetView : UserControl, IDisposable
         finally { populating = false; }
         Refresh();
     }
-    internal async Task<bool> CanCloseDraft()
+    /// <summary>Asks before quitting, or before leaving pet management when <paramref name="leaving"/> is set.</summary>
+    internal async Task<bool> CanCloseDraft(bool leaving = false)
     {
         if (busy)
         {
-            status.Text = L.T("파일 작업이 끝난 뒤 종료해 주세요.");
+            status.Text = leaving ? L.T("파일 작업이 끝난 뒤 이동해 주세요.") : L.T("파일 작업이 끝난 뒤 종료해 주세요.");
             return false;
         }
         if (!HasUnsavedChanges) return true;
         var canSave = !string.IsNullOrWhiteSpace(name.Text) && draft.Clips.ContainsKey("idle") && pendingPath is null;
         var choice = await Ui.Confirm(owner, L.T("작성 중인 펫을 저장할까요?"),
-            canSave ? L.T("저장하지 않고 종료하면 작성 중인 이름과 행동 배정이 사라져요.") :
+            canSave ? leaving ? L.T("저장하지 않고 나가면 작성 중인 이름과 행동 배정이 사라져요.") : L.T("저장하지 않고 종료하면 작성 중인 이름과 행동 배정이 사라져요.") :
                 L.T("펫 이름과 필수 ‘기본’을 넣고 가져온 파일을 배정하면 저장할 수 있어요. 계속 작성하거나 초안을 버릴 수 있어요."),
-            canSave ? L.T("저장하고 종료") : L.T("계속 작성"), L.T("버리기"), L.T("취소"));
+            canSave ? leaving ? L.T("저장") : L.T("저장하고 종료") : L.T("계속 작성"), L.T("버리기"), L.T("취소"));
         if (choice == 1) return true;
         if (choice != 0 || !canSave) return false;
         if (!draft.IsEditing) return await Export(showCreated: false);

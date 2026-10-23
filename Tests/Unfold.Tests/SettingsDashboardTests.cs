@@ -19,6 +19,8 @@ public class SettingsDashboardTests
 {
     private static T Find<T>(Window window, string name) where T : Control =>
         window.GetVisualDescendants().OfType<T>().Single(control => control.Name == name);
+    private static void Choice(Window dialog, string text) => dialog.GetVisualDescendants().OfType<Button>()
+        .Single(button => Equals(button.Content, text)).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
     private static void Click(Window window, string name) => Find<Button>(window, name).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
     private static void AssertNoTabPageHeader(Window window)
     {
@@ -477,16 +479,18 @@ public class SettingsDashboardTests
         Assert.Contains("primary", Find<Button>(window, "SettingsNavPacks").Classes);
         Assert.False(Page().HasUnsavedDraft);
 
-        // Returning to the same pet keeps its unsaved draft instead of asking to discard it.
+        // Leaving an edited pet asks first; after discarding, the shortcut opens the saved pet again.
         Name()!.Text = "작성 중";
         Click(window, "SettingsNavTimer"); Dispatcher.UIThread.RunJobs();
-        Click(window, "HomeOpenPetManagement"); await Until(() => Name() is not null && !Page().IsBusy);
-        Assert.Empty(window.OwnedWindows);
-        Assert.Equal("작성 중", Name()!.Text); Assert.True(Page().HasUnsavedDraft);
+        Choice(Assert.Single(window.OwnedWindows), "버리기");
+        await Until(() => window.OwnedWindows.Count == 0 && Find<Button>(window, "SettingsNavTimer").Classes.Contains("primary"));
+        Click(window, "HomeOpenPetManagement");
+        await Until(() => Name()?.Text == media.Manifest.Name && !Page().IsBusy);
+        Assert.Empty(window.OwnedWindows); Assert.False(Page().HasUnsavedDraft);
     }
 
     [AvaloniaFact]
-    public void PetManagementOpensLibraryAndPreservesDraftAcrossSidebarNavigation()
+    public void PetManagementOpensLibraryAndKeepsAnUnsavedDraftUntilTheUserDecides()
     {
         using var scope = new Scope(); var window = scope.Window;
         Assert.DoesNotContain(window.GetVisualDescendants().OfType<Button>(), button => button.Name == "SettingsInstallPack");
@@ -501,8 +505,10 @@ public class SettingsDashboardTests
         PetLibraryTestNavigation.OpenBuilder(window);
         AssertNoTabPageHeader(window);
         Find<TextBox>(window, "CustomPetName").Text = "새 친구";
+        // Leaving with changes asks first; cancelling keeps the draft on screen.
         Click(window, "SettingsNavTimer"); Dispatcher.UIThread.RunJobs();
-        Click(window, "SettingsNavPacks"); Dispatcher.UIThread.RunJobs();
+        Choice(Assert.Single(window.OwnedWindows), "취소"); Dispatcher.UIThread.RunJobs();
+        Assert.Empty(window.OwnedWindows); Assert.Contains("primary", nav.Classes);
         Assert.Equal("새 친구", Find<TextBox>(window, "CustomPetName").Text);
         window.HideToTray(); window.Show(); Dispatcher.UIThread.RunJobs();
         Assert.Equal("새 친구", Find<TextBox>(window, "CustomPetName").Text);
@@ -613,7 +619,7 @@ public class SettingsDashboardTests
         {
             Environment.SetEnvironmentVariable("UNFOLD_DATA_DIR", Root);
             if (language is { } selected) new AppSettings { Language = selected, ShowPet = false }.Save(Path.Combine(Root, "settings.json"));
-            Runtime = new(lifetime) { ConfirmActionOverride = (_, _, _) => Task.FromResult(0) };
+            Runtime = new(lifetime);
             Window = new(Runtime); Window.Show(); Dispatcher.UIThread.RunJobs();
         }
         public void Dispose()

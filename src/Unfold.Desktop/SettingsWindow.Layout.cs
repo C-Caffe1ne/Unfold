@@ -222,30 +222,31 @@ public sealed partial class SettingsWindow
     { Text = text, FontSize = Section, FontWeight = FontWeight.SemiBold, Foreground = Cream,
         VerticalAlignment = VerticalAlignment.Center };
 
-    private Task OpenDashboard()
+    private async Task<bool> LeavePetPage() => selectedPage != "pets" || petPage is null || await petPage.Leave();
+    private async Task OpenDashboard()
     {
+        if (!await LeavePetPage()) return;
         if (dashboardPage is not null) ShowPage("dashboard", dashboardPage);
         timerControls.Children.OfType<Button>().First().Focus();
-        return Task.CompletedTask;
     }
-    private Task OpenPreferences()
+    private async Task OpenPreferences()
     {
+        if (!await LeavePetPage()) return;
         preferencesPage ??= BuildPreferencesPage();
         ShowPage("settings", preferencesPage);
         PreferencesEdited();
-        return Task.CompletedTask;
     }
     private async Task EditSelectedPet()
     {
         await OpenPetPacks();
         if (runtime.Selected is { } selected) await petPage!.EditPet(selected);
     }
-    private Task OpenReview()
+    private async Task OpenReview()
     {
+        if (!await LeavePetPage()) return;
         reviewPage ??= new BreakReviewView(this, runtime.BreakHistory.Review,
             () => runtime.BreakHistoryError, showHeader: false);
         reviewPage.Refresh(); ShowPage("review", reviewPage);
-        return Task.CompletedTask;
     }
     private Task OpenPetPacks()
     {

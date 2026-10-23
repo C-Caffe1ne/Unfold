@@ -121,7 +121,8 @@ public sealed partial class SettingsWindow : Window, IDisposable
             };
         Closing += (_, e) => { if (handedOff || e.CloseReason == WindowCloseReason.OSShutdown) return; e.Cancel = true; HideToTray(); };
         previewRetry.Tick += (_, _) => { previewRetry.Stop(); _ = RefreshPreview(); };
-        Opened += (_, _) => ResumePreview();
+        Opened += (_, _) => { ResumePreview(); MacDock.Follow(this); };
+        PropertyChanged += (_, e) => { if (e.Property == IsVisibleProperty) MacDock.Follow(this); };
         runtime.Changed += Refresh; Closed += (_, _) => Dispose();
         Refresh();
         CleanupImportedSounds();

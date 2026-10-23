@@ -367,7 +367,7 @@ public class TimerControlTests
         public SettingsScope()
         {
             Environment.SetEnvironmentVariable("UNFOLD_DATA_DIR", Root);
-            Runtime = new(lifetime) { ConfirmActionOverride = (_, _, _) => Task.FromResult(0) };
+            Runtime = new(lifetime);
             Window = new(Runtime); Window.Show(); Dispatcher.UIThread.RunJobs();
         }
         public void Dispose()

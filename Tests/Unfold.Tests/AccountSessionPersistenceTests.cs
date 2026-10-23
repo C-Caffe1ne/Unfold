@@ -421,7 +421,6 @@ public class AccountRestoreRuntimeTests
         scope.Service.RestoreSession = _ => session.Task;
         var start = scope.Runtime.Start(false);
         await Wait(() => scope.Service.RestoreCalls == 1);
-        scope.Runtime.ConfirmActionOverride = (_, _, _) => throw new InvalidOperationException("Startup has no visible window or running timer to confirm.");
         await scope.Runtime.Quit();
         Assert.True(scope.Service.Disposed);
         session.SetResult(FakeAccountService.Session); await start;

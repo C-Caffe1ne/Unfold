@@ -78,10 +78,8 @@ public class PetOverlayWindowTests
         Assert.Contains("일시정지", AutomationProperties.GetName(Find<Border>(pet.Overlay.Timer, "PetTimerBar")));
         Press(pet.Overlay.Timer, "PetTimerToggle"); Assert.False(scope.Runtime.Clock.Paused);
         Assert.Contains("진행 중", AutomationProperties.GetName(Find<Border>(pet.Overlay.Timer, "PetTimerBar")));
-        var confirmations = 0;
-        scope.Runtime.ConfirmActionOverride = (_, _, _) => { confirmations++; return Task.FromResult(1); };
         Press(pet.Overlay.Timer, "PetTimerStop");
-        Assert.True(scope.Runtime.Clock.Stopped); Assert.Equal(0, confirmations);
+        Assert.True(scope.Runtime.Clock.Stopped);
         Assert.Equal(scope.Runtime.Clock.Interval, scope.Runtime.Clock.Remaining);
         Assert.Contains("중지", AutomationProperties.GetName(Find<Border>(pet.Overlay.Timer, "PetTimerBar")));
         Assert.False(Find<Button>(pet.Overlay.Timer, "PetTimerStop").IsEnabled);

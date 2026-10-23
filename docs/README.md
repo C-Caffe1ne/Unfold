@@ -37,6 +37,7 @@ v1.3.0: [릴리스 노트](releases/v1.3.0.md) · [배포 검증](validation/202
 
 | 문서 | 역할 |
 |---|---|
+| [Dock 표시·즉시 종료·펫 편집 이탈](validation/2026-10-23-dock-quit-pet-leave.md) | 설정 창이 열린 동안만 Dock 표시, 확인 없는 종료, 펫 관리 이탈 시 저장 확인·변경 없으면 목록 복귀, 실제 macOS smoke 통과와 미관찰 범위 |
 | [던지기·배경 지우기·행동별 여러 파일](validation/2026-10-21-pet-throw-media.md) | `codex/pet-throw-media`의 세 기능, 1,236개 검사·기존 실패 1건 수정, 진단 수정 병합 후 macOS smoke 통과, 타이머 바 빠른 메뉴 제거·CPU·메모리 게이지와 미관찰 범위 |
 | [Lemon 스토어 직접 구매 → 권한 연결](validation/2026-10-20-lemon-store-purchase.md) | 구매자 이메일의 확인된 Google 계정에 연결, 52개 검사·운영 상품 모의, 운영 마이그레이션·웹훅 v22 적용과 사후 확인 |
 | [Lemon 결제 → 앱 권한 확인](validation/2026-10-20-lemon-entitlement-check.md) | 실제 결제 없이 운영 함수·DB 일치, USD 세 가지 세금 방식의 권한 반영, 스토어 직접 구매 시 권한 미부여 위험 |

@@ -31,6 +31,21 @@ internal sealed class PetManagementView : UserControl, IDisposable
         ShowEditor();
         return await builder.CanCloseDraft();
     }
+    /// <summary>Leaving asks to save changed edits. Saved, discarded or unchanged edits close, so the next visit
+    /// starts from the library.</summary>
+    internal async Task<bool> Leave()
+    {
+        if (disposed) return true;
+        if (IsBusy) return false;
+        if (HasUnsavedDraft)
+        {
+            ShowEditor();
+            if (!await builder!.CanCloseDraft(leaving: true)) return false;
+        }
+        if (disposed) return true;
+        ResetBuilder(); page.Content = libraryView; RefreshLibrary();
+        return true;
+    }
 
     public PetManagementView(Window owner, CharacterLibrary library, Func<CharacterPackage, Task> installed,
         Func<Task<string?>>? chooseMedia = null,

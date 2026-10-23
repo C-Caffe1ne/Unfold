@@ -82,6 +82,7 @@ the earlier Mac installer ZIPs remain available as historical ad-hoc builds.
 - Tray/menu bar: countdown and current state, 설정, 펫 숨기기/펫 표시,
   시작/일시정지/계속, 타이머 정지, Unfold 종료.
 - Pet right-click menu: 설정, 펫 숨기기.
+- macOS Dock: Unfold appears in the Dock only while the settings window is open and leaves it when the window closes; the menu bar item stays.
 - Settings: the timer home contains stretch interval and break duration; a separate settings tab contains idle time, snooze time, stretch/completion sounds, bubble opacity and five dialogue strings; character selection, pet visibility,
   launch at login, **Review & export**, **펫 관리**, today's confirmed breaks, and timer controls.
 - Pet speech reminder: **n분 뒤에**, **휴식 시작**, and **완료**. The bubble remains visible while its reminder state is active.

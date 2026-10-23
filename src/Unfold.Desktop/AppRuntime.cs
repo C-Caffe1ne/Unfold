@@ -85,7 +85,6 @@ public sealed partial class AppRuntime : IDisposable
     private bool disposed;
     private bool quitPending, stopPending;
     private bool petNoticeSuppressed;
-    internal Func<string, string, string[], Task<int>>? ConfirmActionOverride { get; set; }
     private bool openingReminder, historyWritable = true;
     private int reminderGeneration;
     internal int ReminderRevision => reminderGeneration;
@@ -623,31 +622,13 @@ public sealed partial class AppRuntime : IDisposable
         quitPending = true;
         try
         {
-            // Startup has no visible owner or running paid features to confirm.
-            if (!accountStartupPending && await ConfirmAction(L.T("Unfold를 종료할까요?"), L.T("Unfold를 종료하면 타이머와 휴식 알림도 종료돼요."), L.T("종료"), L.T("취소")) != 0) return;
-            if (disposed) return;
+            // Quitting needs no confirmation; only an unsaved pet still asks to be saved.
             var lockedOwner = AccessAllowed ? null : accountWindow;
             if (settingsWindow is not null && !await settingsWindow.CanCloseDraft(lockedOwner)) return;
+            if (disposed) return;
             quitting = true; Dispose(); desktop.Shutdown();
         }
         finally { quitPending = false; }
-    }
-    private Task<int> ConfirmAction(string title, string message, params string[] choices)
-        => ConfirmAction(null, title, message, choices);
-    private Task<int> ConfirmAction(Window? confirmationOwner, string title, string message, params string[] choices)
-    {
-        if (ConfirmActionOverride is { } confirm) return confirm(title, message, choices);
-        var owner = accountWindow is { IsVisible: true } ? accountWindow : confirmationOwner ?? (Window?)settingsWindow ?? desktop.MainWindow ?? pet;
-        if (owner is null)
-        {
-            settingsWindow = new(this); desktop.MainWindow = settingsWindow; owner = settingsWindow;
-            if (DiagnosticMode) PrepareDiagnosticWindow(owner);
-        }
-        if (!owner.IsVisible)
-        {
-            if (owner == settingsWindow) ShowSettings(); else owner.Show();
-        }
-        return Ui.Confirm(owner, title, message, choices);
     }
     public void Dispose() { if (disposed) return; disposed = true; DisposeUpdates(); CancelAccountRestore(); accountLifetime.Cancel(); accountLifetime.Dispose(); accountSession = null; accountWindow?.Close(); timer.Stop(); noticeExpiryTimer.Stop(); scheduledNoticeExpiry = null; settingsWindow?.Dispose(); clips.Clear(); instanceActivation?.Dispose(); instanceActivation = null; tray?.Dispose(); tray = null; pet?.ClosePet(); pet = null; soundPlayer.Dispose(); }
     internal static void PrepareDiagnosticWindow(Window window)

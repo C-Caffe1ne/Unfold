@@ -23,7 +23,6 @@ internal static class PetPackDiagnostics
         using var light = new AnimationView { Width = 192, Height = 192 };
         try
         {
-            runtime.ConfirmActionOverride = (_, _, _) => Task.FromResult(0);
             await runtime.Start(true, true); runtime.Reset();
             using var pack = await Task.Run(() => CharacterPack.Open(packPath));
             await PetPackImport.Save(packPath, runtime.Library, runtime.SelectInstalledCharacter, (_, _) => Task.FromResult(true));
@@ -83,7 +82,7 @@ internal static class PetPackDiagnostics
             _ = persisted.LoadAnimation("idle");
             var report = new { success = true, id = pack.Id, contentVersion = pack.ContentVersion, audit,
                 packSha256 = Convert.ToHexString(SHA256.HashData(ImageCodec.ReadBounded(packPath, CharacterPack.MaxArchiveBytes))).ToLowerInvariant(),
-                realTimePlayback = true, physicalInput = false, injectedFilePicker = true, simulatedActionConfirmation = true,
+                realTimePlayback = true, physicalInput = false, injectedFilePicker = true,
                 offScreenWindows = true, capturedLivePetView = true,
                 selectedAfterInstall = true, reopenedFromDisk = true, hiddenPetStayedHidden = true, packImportPreviewRemoved = true, playback = results,
                 imageFiles = Directory.GetFiles(directory, "*.png").Length, os = Environment.OSVersion.ToString(), framework = Environment.Version.ToString() };
