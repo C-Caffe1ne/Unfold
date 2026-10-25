@@ -51,7 +51,11 @@ public class AccountBrowserReturnPageTests
         var html = AccountBrowserReturnPage.Render("Return to Unfold", AppLanguage.English);
         var css = Regex.Match(html, "<style>([\\s\\S]*?)</style>").Groups[1].Value;
         Assert.NotEmpty(css);
-        var hash = Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(css)));
+        // Browsers hash an inline style after the HTML parser turns CR LF and CR into LF,
+        // so a build from a CRLF checkout must not serve or hash carriage returns.
+        Assert.DoesNotContain('\r', css);
+        var parsed = css.Replace("\r\n", "\n").Replace('\r', '\n');
+        var hash = Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(parsed)));
         Assert.Equal($"default-src 'none'; img-src data:; style-src 'sha256-{hash}'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
             AccountBrowserReturnPage.ContentSecurityPolicy);
     }

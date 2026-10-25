@@ -8,7 +8,7 @@ namespace Unfold.Desktop;
 /// <summary>Offline browser guidance; the app still verifies the sign-in and purchase access.</summary>
 internal static class AccountBrowserReturnPage
 {
-    private const string Styles = """
+    private const string StyleSource = """
         :root { color-scheme: light; --canvas: #f1edf7; --surface: #fdfcff; --ink: #32283e; --line: #d5cade; }
         * { box-sizing: border-box; }
         body { display: grid; place-items: center; min-height: 100svh; margin: 0; padding: 32px 20px;
@@ -32,6 +32,9 @@ internal static class AccountBrowserReturnPage
         }
         """;
 
+    // A CRLF checkout (Windows) compiles CR into the literal, but browsers hash inline styles after the HTML
+    // parser turns CR LF into LF. Serving and hashing LF keeps the CSP match on every platform.
+    private static readonly string Styles = StyleSource.ReplaceLineEndings("\n");
     private static readonly Lazy<string> Logo = new(() => Image("logo.png"));
     private static readonly Lazy<string> Companion = new(() => Image("companion.png"));
     public static string ContentSecurityPolicy { get; } = "default-src 'none'; img-src data:; style-src 'sha256-"
