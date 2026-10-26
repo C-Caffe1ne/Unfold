@@ -295,6 +295,16 @@ public sealed class AnimationView : Control, IDisposable
             ((size - image.Height) / 2d + top + offset.Y) / size,
             (right - left + 1d) / size, (bottom - top + 1d) / size);
     }
+    /// <summary>The shown frame's pixel under a local point, or null outside the image.</summary>
+    internal uint? PixelAt(Point point)
+    {
+        if (frames.Count == 0) return null;
+        var rect = ImageRect(); if (!rect.Contains(point) || rect.Width <= 0) return null;
+        var image = liveImage ?? frames[index].Image;
+        var x = Math.Min(image.Width - 1, (int)((point.X - rect.X) / rect.Width * image.Width));
+        var y = Math.Min(image.Height - 1, (int)((point.Y - rect.Y) / rect.Height * image.Height));
+        return image.Pixels[y * image.Width + x];
+    }
     public bool OpaqueAt(Point point, bool includeEdgeTolerance)
     {
         if (frames.Count == 0) return false;

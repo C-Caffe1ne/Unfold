@@ -57,6 +57,8 @@ public static partial class L
         // Media cleanup
         ["배경 지우기"] = new("Remove background", "背景を消す", "移除背景"),
         ["배경색"] = new("Background color", "背景色", "背景颜色"),
+        ["배경색 고르기"] = new("Pick background color", "背景色を選ぶ", "选取背景颜色"),
+        ["미리보기에서 지울 배경색을 눌러 주세요."] = new("Click the background color to remove in the preview.", "プレビューで消す背景色をクリックしてください。", "请在预览中点击要移除的背景颜色。"),
         ["허용 범위"] = new("Tolerance", "許容範囲", "容差"),
         ["발 위치 맞춤"] = new("Align feet", "足の位置をそろえる", "对齐脚部位置"),
         ["배경을 정리하고 있어요…"] = new("Cleaning up the background…", "背景を整えています…", "正在处理背景…"),
