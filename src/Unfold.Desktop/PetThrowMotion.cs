@@ -43,14 +43,18 @@ internal sealed class PetThrowMotion
         return Round(exact);
     }
 
-    /// <summary>Starts a throw when the pointer was still moving fast at release; otherwise the pet stays at the target.</summary>
-    internal bool Release(TimeSpan now, double scale)
+    /// <summary>Starts a throw when the pointer was still moving fast at release; otherwise the pet stays at the target.
+    /// Motion into an edge of <paramref name="bounds"/> the target already rests on is dropped: that is a placement.</summary>
+    internal bool Release(TimeSpan now, double scale, PixelRect? bounds = null)
     {
         if (trail.Count < 2 || now - trail[^1].Time > ReleaseWindow) return Settle();
         var first = trail.First(sample => trail[^1].Time - sample.Time <= ReleaseWindow);
         var span = trail[^1].Time - first.Time;
         if (span < MinSpan) return Settle();
         var raw = (Vector)(trail[^1].Pointer - first.Pointer) / span.TotalSeconds;
+        if (bounds is { } edge)
+            raw = new(Target.X <= edge.X && raw.X < 0 || Target.X >= edge.Right && raw.X > 0 ? 0 : raw.X,
+                Target.Y <= edge.Y && raw.Y < 0 || Target.Y >= edge.Bottom && raw.Y > 0 ? 0 : raw.Y);
         var speed = raw.Length / scale;
         if (!double.IsFinite(speed) || speed < DeadZone) return Settle();
         // Soft cap: any force stays distinguishable but never exceeds MaxSpeed.

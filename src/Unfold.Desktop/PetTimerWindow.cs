@@ -182,10 +182,11 @@ internal sealed class PetTimerWindow : Window
     internal void Reposition()
     {
         if (closed || !pet.IsVisible) return;
-        var area = pet.Screens.ScreenFromPoint(pet.PetAnchor)?.WorkingArea ?? new PixelRect(0, 0, 1920, 1080);
+        var area = pet.PetScreen?.WorkingArea ?? new PixelRect(0, 0, 1920, 1080);
         var direction = pet.Overlay.Direction == BubbleDirection.Left ? BubbleDirection.Right : BubbleDirection.Left;
+        // The resting body keeps the bar still while the pet animates, walks or is lifted.
         Position = runtime.DiagnosticMode ? new(-32000, -32000) :
-            PetTimerPlacement.Calculate(pet.InteractiveScreenBounds, pet.DesktopScaling, area, direction, Height);
+            PetTimerPlacement.Calculate(pet.RestingScreenBounds, pet.DesktopScaling, area, direction, Height);
     }
     internal void UpdateHover(bool petHovered, bool timerHovered, TimeSpan now)
     {

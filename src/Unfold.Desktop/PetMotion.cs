@@ -15,10 +15,14 @@ internal sealed class PetWanderMotion(Random random)
     private PixelPoint? previous;
     public bool FacingLeft { get; private set; }
     public void Reset() { exact = target = null; previous = null; FacingLeft = false; }
-    public PixelPoint Step(PixelPoint position, Size windowSize, PixelRect work, double scale, double seconds)
+    public PixelPoint Step(PixelPoint position, Size windowSize, PixelRect work, double scale, double seconds) =>
+        Step(position, new PixelRect(work.X, work.Y, Math.Max(0, work.Width - (int)Math.Ceiling(windowSize.Width * scale)),
+            Math.Max(0, work.Height - (int)Math.Ceiling(windowSize.Height * scale))), scale, seconds);
+
+    /// <summary>Walks inside a window top-left range whose Right/Bottom are the largest X/Y.</summary>
+    public PixelPoint Step(PixelPoint position, PixelRect bounds, double scale, double seconds)
     {
-        var maxX = Math.Max(work.X, work.Right - (int)Math.Ceiling(windowSize.Width * scale));
-        var maxY = Math.Max(work.Y, work.Bottom - (int)Math.Ceiling(windowSize.Height * scale));
+        var work = bounds; var maxX = bounds.Right; var maxY = bounds.Bottom;
         var clamped = new PixelPoint(Math.Clamp(position.X, work.X, maxX), Math.Clamp(position.Y, work.Y, maxY));
         if (!double.IsFinite(seconds) || seconds <= 0 || seconds > .25) return clamped;
         if (previous != position || exact is null) exact = new Point(clamped.X, clamped.Y);

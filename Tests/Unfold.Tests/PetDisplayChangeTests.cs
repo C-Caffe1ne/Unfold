@@ -21,9 +21,10 @@ public class PetDisplayChangeTests
         var area = PetWindow.PlacementArea(screen.Bounds, screen.WorkingArea, OperatingSystem.IsMacOS());
         pet.Position = new(area.Right + 4000, area.Bottom + 3000); // The pet's monitor was disconnected.
         pet.HandleDisplaysChanged();
-        var size = (int)Math.Ceiling(pet.PetView.Width * pet.DesktopScaling);
-        Assert.InRange(pet.Position.X, area.X, area.Right - size);
-        Assert.InRange(pet.Position.Y, area.Y, area.Bottom - size);
+        // The visible body comes back inside; its transparent canvas may still pass the edge.
+        var body = pet.RestingScreenBounds;
+        Assert.InRange(body.X, area.X, area.Right - body.Width);
+        Assert.InRange(body.Y, area.Y, area.Bottom - body.Height);
         // Automatic placement must not replace the user's manual position.
         Assert.Equal(saved, (scope.Runtime.Settings.PetX, scope.Runtime.Settings.PetY));
     }
