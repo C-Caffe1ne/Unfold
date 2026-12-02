@@ -3,6 +3,11 @@
 2026년 10월 22일 · 한국 시간 기준. 다른 세션·IDE에서 작업을 재개할 때 먼저 읽는다.
 이 문서는 확인 당시의 상태다. 다음 작업에서는 브랜치·HEAD·변경·버전·배포·실행 경로를 다시 확인한다.
 
+## 2026-12-02 현재 기준 · v1.4.0 정식 배포(무료·로그인 없음)
+
+[정식 릴리스 v1.4.0](https://github.com/C-Caffe1ne/Unfold/releases/tag/v1.4.0)의 제품 커밋·태그는 `611d9eb3db61633ddf92e491ef0a5033781b89b8`, 프로젝트 버전은 **1.4.0**이다. 개발 경로는 `.worktrees/free-transition`, 브랜치 `codex/free-transition`이다.
+앱은 계정·로그인·구매 없이 시작한다. 웹은 `7ca209d`로 배포했다. Supabase 프로젝트는 일시정지 상태이며 손대지 않았다. Lemon 상품 비공개는 사용자 작업으로 남았다. [배포 검증](validation/2026-12-02-v1.4.0-release.md).
+
 ## 2026-12-02 후속 개발 · 무료 전환(로그인 유지)
 
 앱 `.worktrees/free-transition`, `codex/free-transition`(기준 `a2f5608`)과 웹 `unfoldpet-web` `free-transition`(기준 `6fe0330`)에서 작업했다.

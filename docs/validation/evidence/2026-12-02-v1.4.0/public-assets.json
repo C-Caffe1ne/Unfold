@@ -1,0 +1,102 @@
+{
+  "release": "https://github.com/C-Caffe1ne/Unfold/releases/tag/v1.4.0",
+  "anonymousDownload": true,
+  "assets": [
+    {
+      "name": "DokhuStudio.Unfold.Updates-1.4.0-osx-arm64-beta-full.nupkg",
+      "bytes": 80474258,
+      "sha256": "6a2aff6878990e3648befc887a493255c8afb617255bf6d451c5f470363c8168",
+      "matchesLocal": true
+    },
+    {
+      "name": "DokhuStudio.Unfold.Updates-1.4.0-osx-arm64-stable-full.nupkg",
+      "bytes": 80474258,
+      "sha256": "6a2aff6878990e3648befc887a493255c8afb617255bf6d451c5f470363c8168",
+      "matchesLocal": true
+    },
+    {
+      "name": "DokhuStudio.Unfold.Updates-1.4.0-osx-x64-beta-full.nupkg",
+      "bytes": 84645304,
+      "sha256": "089a9d96f1d6f2d2ba570c60c04a49c26aeebe5e0741de24a13d96459ab06b3b",
+      "matchesLocal": true
+    },
+    {
+      "name": "DokhuStudio.Unfold.Updates-1.4.0-osx-x64-stable-full.nupkg",
+      "bytes": 84645304,
+      "sha256": "089a9d96f1d6f2d2ba570c60c04a49c26aeebe5e0741de24a13d96459ab06b3b",
+      "matchesLocal": true
+    },
+    {
+      "name": "DokhuStudio.Unfold.Updates-1.4.0-win-x64-beta-full.nupkg",
+      "bytes": 84826333,
+      "sha256": "9d0c79c1385ff84396844b5f9d22b96c8e39a5214bfe65dddbde661dd46865cd",
+      "matchesLocal": true
+    },
+    {
+      "name": "DokhuStudio.Unfold.Updates-1.4.0-win-x64-stable-full.nupkg",
+      "bytes": 84826333,
+      "sha256": "9d0c79c1385ff84396844b5f9d22b96c8e39a5214bfe65dddbde661dd46865cd",
+      "matchesLocal": true
+    },
+    {
+      "name": "Unfold-v1.4.0-notarized-ZIP-SHA256SUMS.txt",
+      "bytes": 328,
+      "sha256": "beeca8d838cfc3c80885d240b4bcf602f6d3348db170e29103951050507d180c",
+      "matchesLocal": true
+    },
+    {
+      "name": "Unfold-v1.4.0-osx-arm64-notarized-installer.zip",
+      "bytes": 77370504,
+      "sha256": "a2e9f50c5e0e07729fe3caa3dd98ee4a2baeb56d3a4daa40912133902d4c3a2c",
+      "matchesLocal": true
+    },
+    {
+      "name": "Unfold-v1.4.0-osx-x64-notarized-installer.zip",
+      "bytes": 81561083,
+      "sha256": "6d389a1e3c642173b40fd8f007de1aba2577ae0144018e1d0867609d1767ba41",
+      "matchesLocal": true
+    },
+    {
+      "name": "Unfold-v1.4.0-win-x64-installer.zip",
+      "bytes": 86642427,
+      "sha256": "870548210dc7886b5dbbcb2b19fa0b3e755e28fd2cbfeb9fa49cb52a533d2bab",
+      "matchesLocal": true
+    },
+    {
+      "name": "releases.osx-arm64-beta.json",
+      "bytes": 3429,
+      "sha256": "7260e9a3beffaa960be8f67dd706b242bc9d9196e06b9ddef001a8adf6e43fbb",
+      "matchesLocal": true
+    },
+    {
+      "name": "releases.osx-arm64-stable.json",
+      "bytes": 2044,
+      "sha256": "369c9cd6acc4dd1b21a75d4d41c9b520a73864fc30d27a813ae9fa968d7da773",
+      "matchesLocal": true
+    },
+    {
+      "name": "releases.osx-x64-beta.json",
+      "bytes": 3427,
+      "sha256": "581b29c5db5c3b1cb09cab7155270fdc24424228c32d97bc9bc93ec8e2ca365c",
+      "matchesLocal": true
+    },
+    {
+      "name": "releases.osx-x64-stable.json",
+      "bytes": 2042,
+      "sha256": "8b874d48bd8f70ac036488bc827449959c1cb8300f8f2445161116468ce9c0e4",
+      "matchesLocal": true
+    },
+    {
+      "name": "releases.win-x64-beta.json",
+      "bytes": 3442,
+      "sha256": "99895dbd190dfb8e4ac428da13df840d8204b89f53a6051e975ea44252c32191",
+      "matchesLocal": true
+    },
+    {
+      "name": "releases.win-x64-stable.json",
+      "bytes": 2042,
+      "sha256": "5a9713e5be69ac5ad6638076614940f3327a059f6dcf892dc378d94a0e08d8dc",
+      "matchesLocal": true
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+[
+  {
+    "channel": "osx-arm64-stable",
+    "found": "1.4.0",
+    "release": "v1.4.0",
+    "FileName": "DokhuStudio.Unfold.Updates-1.4.0-osx-arm64-stable-full.nupkg",
+    "sizeMatches": true
+  },
+  {
+    "channel": "osx-arm64-beta",
+    "found": "1.4.0",
+    "release": "v1.4.0",
+    "FileName": "DokhuStudio.Unfold.Updates-1.4.0-osx-arm64-beta-full.nupkg",
+    "sizeMatches": true
+  },
+  {
+    "channel": "osx-x64-stable",
+    "found": "1.4.0",
+    "release": "v1.4.0",
+    "FileName": "DokhuStudio.Unfold.Updates-1.4.0-osx-x64-stable-full.nupkg",
+    "sizeMatches": true
+  },
+  {
+    "channel": "osx-x64-beta",
+    "found": "1.4.0",
+    "release": "v1.4.0",
+    "FileName": "DokhuStudio.Unfold.Updates-1.4.0-osx-x64-beta-full.nupkg",
+    "sizeMatches": true
+  },
+  {
+    "channel": "win-x64-stable",
+    "found": "1.4.0",
+    "release": "v1.4.0",
+    "FileName": "DokhuStudio.Unfold.Updates-1.4.0-win-x64-stable-full.nupkg",
+    "sizeMatches": true
+  },
+  {
+    "channel": "win-x64-beta",
+    "found": "1.4.0",
+    "release": "v1.4.0",
+    "FileName": "DokhuStudio.Unfold.Updates-1.4.0-win-x64-beta-full.nupkg",
+    "sizeMatches": true
+  }
+]
