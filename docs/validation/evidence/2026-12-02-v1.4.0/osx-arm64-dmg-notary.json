@@ -1,25 +1,13 @@
 {
   "logFormatVersion": 1,
-  "jobId": "ef92b475-2b9d-4cc9-bacf-8dcaa1dffd92",
+  "jobId": "195957a2-c3f1-4bc5-937f-d831db21537b",
   "status": "Accepted",
   "statusSummary": "Ready for distribution",
   "statusCode": 0,
   "archiveFilename": "Unfold-v1.4.0-osx-arm64.tmp.dmg",
-  "uploadDate": "2026-12-02T08:10:04.472Z",
-  "sha256": "08c3ba056a4c3ea30e016774f881007495b4259f8277d9c419cc201a4d1afecf",
+  "uploadDate": "2026-12-02T08:42:25.420Z",
+  "sha256": "e4a5bd726b3cf34906928634d0f473f01dc851cfb5bf2e99862dff7eca6ce2c9",
   "ticketContents": [
-    {
-      "path": "Unfold-v1.4.0-osx-arm64.tmp.dmg/Unfold.app/Contents/MacOS/libSystem.IO.Compression.Native.dylib",
-      "digestAlgorithm": "SHA-256",
-      "cdhash": "c8ea17a10d078f4a6e43083e5c297d679ac0fb05",
-      "arch": "arm64"
-    },
-    {
-      "path": "Unfold-v1.4.0-osx-arm64.tmp.dmg/Unfold.app/Contents/MacOS/libhostfxr.dylib",
-      "digestAlgorithm": "SHA-256",
-      "cdhash": "f312373a430388193b9f4d8e76bd15492f33b1d1",
-      "arch": "arm64"
-    },
     {
       "path": "Unfold-v1.4.0-osx-arm64.tmp.dmg/Unfold.app/Contents/MacOS/libSystem.Security.Cryptography.Native.Apple.dylib",
       "digestAlgorithm": "SHA-256",
@@ -27,15 +15,15 @@
       "arch": "arm64"
     },
     {
-      "path": "Unfold-v1.4.0-osx-arm64.tmp.dmg/Unfold.app/Contents/MacOS/libclrjit.dylib",
+      "path": "Unfold-v1.4.0-osx-arm64.tmp.dmg/Unfold.app/Contents/MacOS/libAvaloniaNative.dylib",
       "digestAlgorithm": "SHA-256",
-      "cdhash": "d39481c41db6fa60e54a6ec7a730c4443e5972cc",
-      "arch": "arm64"
+      "cdhash": "63aec708ff8d589994cb00483448f3cbb61cf45b",
+      "arch": "x86_64"
     },
     {
-      "path": "Unfold-v1.4.0-osx-arm64.tmp.dmg/Unfold.app/Contents/MacOS/libSystem.Globalization.Native.dylib",
+      "path": "Unfold-v1.4.0-osx-arm64.tmp.dmg/Unfold.app/Contents/MacOS/libAvaloniaNative.dylib",
       "digestAlgorithm": "SHA-256",
-      "cdhash": "710fbacf86d32c28e340120b09c11148376a64b2",
+      "cdhash": "7ee803c9585945ebc35ab408491db70850675d92",
       "arch": "arm64"
     },
     {
@@ -57,27 +45,15 @@
       "arch": "arm64"
     },
     {
-      "path": "Unfold-v1.4.0-osx-arm64.tmp.dmg/Unfold.app/Contents/MacOS/libmscordaccore.dylib",
-      "digestAlgorithm": "SHA-256",
-      "cdhash": "5c335355240a0aa30fd1c9e011d75a85cfda8c8c",
-      "arch": "arm64"
-    },
-    {
-      "path": "Unfold-v1.4.0-osx-arm64.tmp.dmg/Unfold.app/Contents/MacOS/libAvaloniaNative.dylib",
-      "digestAlgorithm": "SHA-256",
-      "cdhash": "63aec708ff8d589994cb00483448f3cbb61cf45b",
-      "arch": "x86_64"
-    },
-    {
-      "path": "Unfold-v1.4.0-osx-arm64.tmp.dmg/Unfold.app/Contents/MacOS/libAvaloniaNative.dylib",
-      "digestAlgorithm": "SHA-256",
-      "cdhash": "7ee803c9585945ebc35ab408491db70850675d92",
-      "arch": "arm64"
-    },
-    {
       "path": "Unfold-v1.4.0-osx-arm64.tmp.dmg/Unfold.app/Contents/MacOS/libmscordbi.dylib",
       "digestAlgorithm": "SHA-256",
       "cdhash": "12a69adf36cb5bcc26dae5ec070df018bcffce6e",
+      "arch": "arm64"
+    },
+    {
+      "path": "Unfold-v1.4.0-osx-arm64.tmp.dmg/Unfold.app/Contents/MacOS/libSystem.Globalization.Native.dylib",
+      "digestAlgorithm": "SHA-256",
+      "cdhash": "710fbacf86d32c28e340120b09c11148376a64b2",
       "arch": "arm64"
     },
     {
@@ -99,9 +75,21 @@
       "arch": "arm64"
     },
     {
-      "path": "Unfold-v1.4.0-osx-arm64.tmp.dmg/Unfold.app/Contents/MacOS/libhostpolicy.dylib",
+      "path": "Unfold-v1.4.0-osx-arm64.tmp.dmg/Unfold.app",
       "digestAlgorithm": "SHA-256",
-      "cdhash": "2ac98ed973240ae48d737f0634a1bfec8424195e",
+      "cdhash": "142a9cbfd3278cb5cf22e18b73be1ea36c9821cc",
+      "arch": "arm64"
+    },
+    {
+      "path": "Unfold-v1.4.0-osx-arm64.tmp.dmg/Unfold.app/Contents/MacOS/libhostfxr.dylib",
+      "digestAlgorithm": "SHA-256",
+      "cdhash": "f312373a430388193b9f4d8e76bd15492f33b1d1",
+      "arch": "arm64"
+    },
+    {
+      "path": "Unfold-v1.4.0-osx-arm64.tmp.dmg/Unfold.app/Contents/MacOS/Tools/ffmpeg",
+      "digestAlgorithm": "SHA-256",
+      "cdhash": "a9423e6f56e7d2c9b7d92ed735edc73b7fade283",
       "arch": "arm64"
     },
     {
@@ -111,21 +99,15 @@
       "arch": "arm64"
     },
     {
-      "path": "Unfold-v1.4.0-osx-arm64.tmp.dmg/Unfold.app/Contents/MacOS/libSystem.Net.Security.Native.dylib",
+      "path": "Unfold-v1.4.0-osx-arm64.tmp.dmg/Unfold.app/Contents/MacOS/libcoreclr.dylib",
       "digestAlgorithm": "SHA-256",
-      "cdhash": "b87fd9ab1c6deb17c0b744e609805663cd72f362",
+      "cdhash": "82fe576b4792518e4367e950338f5bb2c4abdd59",
       "arch": "arm64"
     },
     {
-      "path": "Unfold-v1.4.0-osx-arm64.tmp.dmg/Unfold.app",
+      "path": "Unfold-v1.4.0-osx-arm64.tmp.dmg/Unfold.app/Contents/MacOS/libmscordaccore.dylib",
       "digestAlgorithm": "SHA-256",
-      "cdhash": "ce0b0bd016ad543efa668360565f8d78dac014d0",
-      "arch": "arm64"
-    },
-    {
-      "path": "Unfold-v1.4.0-osx-arm64.tmp.dmg/Unfold.app/Contents/MacOS/Tools/ffmpeg",
-      "digestAlgorithm": "SHA-256",
-      "cdhash": "a9423e6f56e7d2c9b7d92ed735edc73b7fade283",
+      "cdhash": "5c335355240a0aa30fd1c9e011d75a85cfda8c8c",
       "arch": "arm64"
     },
     {
@@ -141,9 +123,27 @@
       "arch": "arm64"
     },
     {
-      "path": "Unfold-v1.4.0-osx-arm64.tmp.dmg/Unfold.app/Contents/MacOS/libcoreclr.dylib",
+      "path": "Unfold-v1.4.0-osx-arm64.tmp.dmg/Unfold.app/Contents/MacOS/libSystem.IO.Compression.Native.dylib",
       "digestAlgorithm": "SHA-256",
-      "cdhash": "82fe576b4792518e4367e950338f5bb2c4abdd59",
+      "cdhash": "c8ea17a10d078f4a6e43083e5c297d679ac0fb05",
+      "arch": "arm64"
+    },
+    {
+      "path": "Unfold-v1.4.0-osx-arm64.tmp.dmg/Unfold.app/Contents/MacOS/libSystem.Net.Security.Native.dylib",
+      "digestAlgorithm": "SHA-256",
+      "cdhash": "b87fd9ab1c6deb17c0b744e609805663cd72f362",
+      "arch": "arm64"
+    },
+    {
+      "path": "Unfold-v1.4.0-osx-arm64.tmp.dmg/Unfold.app/Contents/MacOS/libhostpolicy.dylib",
+      "digestAlgorithm": "SHA-256",
+      "cdhash": "2ac98ed973240ae48d737f0634a1bfec8424195e",
+      "arch": "arm64"
+    },
+    {
+      "path": "Unfold-v1.4.0-osx-arm64.tmp.dmg/Unfold.app/Contents/MacOS/libclrjit.dylib",
+      "digestAlgorithm": "SHA-256",
+      "cdhash": "d39481c41db6fa60e54a6ec7a730c4443e5972cc",
       "arch": "arm64"
     },
     {
@@ -263,7 +263,7 @@
     {
       "path": "Unfold-v1.4.0-osx-arm64.tmp.dmg/Unfold.app/Contents/MacOS/Unfold",
       "digestAlgorithm": "SHA-256",
-      "cdhash": "ce0b0bd016ad543efa668360565f8d78dac014d0",
+      "cdhash": "142a9cbfd3278cb5cf22e18b73be1ea36c9821cc",
       "arch": "arm64"
     },
     {
@@ -287,7 +287,7 @@
     {
       "path": "Unfold-v1.4.0-osx-arm64.tmp.dmg",
       "digestAlgorithm": "SHA-256",
-      "cdhash": "579ec814fdceca4a98469aff2e5f385c9805ccf6"
+      "cdhash": "4a70304ee55bc8ef100e01ee06dccbc87e9f6359"
     }
   ],
   "issues": null

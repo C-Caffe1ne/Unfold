@@ -1,12 +1,12 @@
 {
   "success": true,
-  "startupMs": 881.0484,
-  "totalMs": 59121.9367,
-  "workingSetBytes": 330211328,
-  "managedBytes": 39067824,
-  "oneCoreCpuPercent": 1.558272251554308,
+  "startupMs": 1118.8964,
+  "totalMs": 60548.4392,
+  "workingSetBytes": 298110976,
+  "managedBytes": 34417088,
+  "oneCoreCpuPercent": 1.5605846164709745,
   "characters": 8,
-  "imageFiles": 111,
+  "imageFiles": 109,
   "completedBreaks": 1,
   "simulatedSessionTiming": true,
   "retiredAuthoringSettingsRemoved": true,
@@ -56,8 +56,8 @@
       "textMotionDurationMs": 380,
       "windowGeometryStable": true
     },
-    "autoSnoozeSeconds": 30.0091955,
-    "deadlineLatenessSeconds": 0.0211026,
+    "autoSnoozeSeconds": 29.9708038,
+    "deadlineLatenessSeconds": 0.0228747,
     "configuredSnoozeMinutes": 3,
     "pausedStatePreserved": true,
     "temporaryPetHidden": true,
@@ -90,10 +90,10 @@
     "petCardAddButtonRemoved": true,
     "petSelectorWidth": 178,
     "settingsOptionsScrollRequired": true,
-    "settingsOptionsExtentHeight": 1827,
+    "settingsOptionsExtentHeight": 1689,
     "settingsOptionsViewportHeight": 641,
     "settingsOptionsTopOffset": 0,
-    "settingsOptionsBottomOffset": 1186,
+    "settingsOptionsBottomOffset": 1048,
     "settingsOptionsCapturesDiffer": true,
     "settingsOptionsCaptureFiles": [
       "settings-options-top.png",
@@ -195,31 +195,12 @@
   "pngPetSaveAndReloadVerified": true,
   "sharedDesignDialogsVerified": true,
   "pinnedPageActionsVerified": true,
-  "accountScreen": {
-    "contentLoaded": true,
-    "diagnosticDismissal": true,
-    "duplicatePrevented": true,
-    "noHorizontalOverflow": true,
-    "quitAvailable": true,
-    "footerBypassRemoved": true,
-    "nativeChrome": {
-      "extended": false,
-      "titleBarInset": 0,
-      "windowsTitleBar": {
-        "captionColor": 16248305,
-        "captionResult": 0,
-        "themeResult": 0
-      }
-    },
-    "authenticationPerformed": false,
-    "paymentPerformed": false
-  },
   "responsiveMinimum": {
     "width": 640,
     "height": 560,
     "verified": true
   },
-  "idleSeconds": 546.031,
+  "idleSeconds": 727.032,
   "os": "Microsoft Windows NT 10.0.26100.0",
   "framework": "10.0.15"
 }
