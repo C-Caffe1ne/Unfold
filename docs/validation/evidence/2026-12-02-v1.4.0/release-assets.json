@@ -1,0 +1,88 @@
+{
+  "version": "1.4.0",
+  "builtFrom": "3472db578fa58e69e476acc8aea2efb0d3b77d47",
+  "zipScript": "3289022eb0817a408dff473a220cf1b8f9883fa6",
+  "windowsRun": 46838322385,
+  "assets": [
+    {
+      "name": "DokhuStudio.Unfold.Updates-1.4.0-osx-arm64-beta-full.nupkg",
+      "bytes": 80806826,
+      "sha256": "8a8a91d4dc9758699afd63b8d7b33d63bcfb8e44330fd35d29f428eecce4ab28"
+    },
+    {
+      "name": "DokhuStudio.Unfold.Updates-1.4.0-osx-arm64-stable-full.nupkg",
+      "bytes": 80806826,
+      "sha256": "8a8a91d4dc9758699afd63b8d7b33d63bcfb8e44330fd35d29f428eecce4ab28"
+    },
+    {
+      "name": "DokhuStudio.Unfold.Updates-1.4.0-osx-x64-beta-full.nupkg",
+      "bytes": 84985826,
+      "sha256": "1982e1881a3c2d784469122880f6bcb6db57d9ece374687c9c0ebd55b1d8188e"
+    },
+    {
+      "name": "DokhuStudio.Unfold.Updates-1.4.0-osx-x64-stable-full.nupkg",
+      "bytes": 84985826,
+      "sha256": "1982e1881a3c2d784469122880f6bcb6db57d9ece374687c9c0ebd55b1d8188e"
+    },
+    {
+      "name": "DokhuStudio.Unfold.Updates-1.4.0-win-x64-beta-full.nupkg",
+      "bytes": 85164984,
+      "sha256": "8fa0fb0006bc19e0b02b3d798fa07b5440daa009c992951356ce791f0e802dfd"
+    },
+    {
+      "name": "DokhuStudio.Unfold.Updates-1.4.0-win-x64-stable-full.nupkg",
+      "bytes": 85164984,
+      "sha256": "8fa0fb0006bc19e0b02b3d798fa07b5440daa009c992951356ce791f0e802dfd"
+    },
+    {
+      "name": "Unfold-v1.4.0-notarized-ZIP-SHA256SUMS.txt",
+      "bytes": 328,
+      "sha256": "5116797fc8738a116f76efa1cd1e310d3c3a4d1b8813913850253cc5710795b1"
+    },
+    {
+      "name": "Unfold-v1.4.0-osx-arm64-notarized-installer.zip",
+      "bytes": 77699508,
+      "sha256": "3f64f4a36826aca25077349369b7feeb1a11391e7c219d726a2f0955ca875215"
+    },
+    {
+      "name": "Unfold-v1.4.0-osx-x64-notarized-installer.zip",
+      "bytes": 81878795,
+      "sha256": "d920d462bea065e87e49ea67dc3d54038a3b1cb11c8a009b0773c780da099314"
+    },
+    {
+      "name": "Unfold-v1.4.0-win-x64-installer.zip",
+      "bytes": 86980740,
+      "sha256": "885e97ebc03a688d3846591e8e0d4ec3343d4b59213a520c56c183075460a9c4"
+    },
+    {
+      "name": "releases.osx-arm64-beta.json",
+      "bytes": 3665,
+      "sha256": "4304577c29c6603a0f1f2d10149280bab4adc43419d33d5ba325f5095ca453f4"
+    },
+    {
+      "name": "releases.osx-arm64-stable.json",
+      "bytes": 2184,
+      "sha256": "4aa647915705b51ea11cba81c6917b45c74a38fef233f31447bef6e97617f11e"
+    },
+    {
+      "name": "releases.osx-x64-beta.json",
+      "bytes": 3663,
+      "sha256": "e98bad13b7cd393d9beb9d497cbdede11ae92098394ebb108138ba218c16e1fe"
+    },
+    {
+      "name": "releases.osx-x64-stable.json",
+      "bytes": 2182,
+      "sha256": "61b8ace13766f40ea7f2b6199c7cddc9850fa96cb1cbd4b838447ee0a97e75f3"
+    },
+    {
+      "name": "releases.win-x64-beta.json",
+      "bytes": 3678,
+      "sha256": "9568f38c5ed68d85f094f92337a58e6f6ee55846939a38f83bf821a45d1993eb"
+    },
+    {
+      "name": "releases.win-x64-stable.json",
+      "bytes": 2182,
+      "sha256": "dcc364f84494494facdaae813cd919e3d736d100eb4a9cf5b270532a34639850"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "userData": "C:\\Users\\runneradmin\\AppData\\Local\\Temp\\Unfold-installer-qa-08032b5c2a4e4ab6a98a42f93eb5b5bc",
+  "success": true,
+  "version": "1.4.0",
+  "checks": [
+    "silent-install",
+    "installed-payload-and-updater-metadata",
+    "installed-executable-version",
+    "installation-preserves-login-opt-out",
+    "reinstall",
+    "uninstall-with-preserved-user-data-and-startup-removal"
+  ]
+}
