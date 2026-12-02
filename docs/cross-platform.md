@@ -3,23 +3,21 @@
 Unfold is a C#/.NET 10 and Avalonia stretch reminder with desktop pets. Published
 packages include .NET. Swift, Xcode, and the Piskel web runtime are not required.
 
-This document describes **v1.3.0** (`1.3.0`, tag `v1.3.0`), the stable release.
-It adds a searchable pet library, favorites, per-pet sizes, drag-and-throw interactions,
-media cleanup, multi-file actions and animated WebP/APNG plus common video imports.
+This document describes **v1.4.0** (`1.4.0`, tag `v1.4.0`), the stable release.
+Unfold is free from this release: Google sign-in is the only step before use. It also adds an
+eyedropper for background removal and keeps pets inside the screen edges.
 It includes Mochi (cat), 보리 (rabbit), 강아지 (dog), 고슴도치 (hedgehog)
 and 펭귄 (penguin). Choose them from Home without installing separate packs.
 When `docs/releases/v<version>.md` exists, packaging includes it as `RELEASE-NOTES.md` in the Windows portable/installed
 `current` folder and inside `Unfold.app/Contents/Resources/` on macOS.
-Unfold requires Google sign-in and a verified Live purchase or valid free grant before
-starting the timer, desktop pet, or settings. After sign-in, testers can use the bottom-right
-code button to redeem their supplied access code; the server saves a free grant for that account.
-After the first sign-in in this build, the refresh credential is kept in the OS credential
-store. Restart restores the session and verifies server access without another Google
-sign-in or code entry. Logout deletes the stored credential. Network failure preserves it
-for retry but does not grant offline access.
+Unfold requires Google sign-in before starting the timer, desktop pet, or settings.
+There is no purchase or access code. After the first sign-in, the refresh credential is kept
+in the OS credential store. Restart restores the session without another Google sign-in.
+Logout deletes the stored credential. Network failure preserves it for retry but does not
+start the app offline.
 Windows code signing is pending. Public Mac distribution uses Developer ID signing and
-Apple notarization. See the [release notes](releases/v1.3.0.md)
-and [release verification](validation/2026-10-22-v1.3.0-release.md).
+Apple notarization. See the [release notes](releases/v1.4.0.md)
+and [release verification](validation/2026-12-02-v1.4.0-release.md).
 The release verification records the checks completed for this source and their target-OS limits.
 Beta v1.0.3 and later managed installations can check for updates from the tray/menu bar;
 Beta v1.1.1 and later also provide **설정 → 앱 정보 → 업데이트 확인**.
@@ -74,7 +72,7 @@ and `UNFOLD_NOTARY_PROFILE` to select a local notarytool keychain profile. The b
 script signs all nested native files, submits the app and staples its ticket, then
 creates, notarizes and staples the DMG. Rejection stops packaging. Credentials are
 never stored in the repository. `UNFOLD_NOTARY_LOG_DIR` selects the diagnostic log folder.
-Use the `-notarized-installer.zip` Mac assets for the signed v1.3.0 distribution;
+Use the `-notarized-installer.zip` Mac assets for the signed v1.4.0 distribution;
 the earlier Mac installer ZIPs remain available as historical ad-hoc builds.
 
 ## Visible controls

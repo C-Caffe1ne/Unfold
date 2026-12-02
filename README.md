@@ -1,8 +1,8 @@
 # Unfold
 
-**v1.3.0** · C#/.NET 10 · Avalonia · macOS / Windows
+**v1.4.0** · C#/.NET 10 · Avalonia · macOS / Windows
 
-Stable release: [v1.3.0](https://github.com/C-Caffe1ne/Unfold/releases/tag/v1.3.0) · [changes](docs/releases/v1.3.0.md).
+Stable release: [v1.4.0](https://github.com/C-Caffe1ne/Unfold/releases/tag/v1.4.0) · [changes](docs/releases/v1.4.0.md).
 Read [the handoff](docs/HANDOFF.md) before continuing in another session or IDE.
 
 A small desktop companion that reminds you to stretch while you work.

@@ -1,6 +1,6 @@
 # 문서 안내
 
-v1.3.0: [릴리스 노트](releases/v1.3.0.md) · [배포 검증](validation/2026-10-22-v1.3.0-release.md). 이전 v1.2.1: [릴리스 노트](releases/v1.2.1.md) · [배포 검증](validation/2026-10-20-v1.2.1-release.md).
+v1.4.0(무료 전환, 출시 준비): [릴리스 노트](releases/v1.4.0.md) · [출시 검증](validation/2026-12-02-v1.4.0-release.md). 현재 공개 v1.3.0: [릴리스 노트](releases/v1.3.0.md) · [배포 검증](validation/2026-10-22-v1.3.0-release.md). 이전 v1.2.1: [릴리스 노트](releases/v1.2.1.md) · [배포 검증](validation/2026-10-20-v1.2.1-release.md).
 
 백엔드 관리: [보안 운영 절차](operations/backend-security.md), [적용·검증 결과](validation/2026-10-11-backend-security.md).
 운영 Live 결제의 pending 원인·웹훅 v21 배포·실제 결제 재전송과 앱 권한 조회 결과는 [Live 결제 복구](validation/2026-10-12-live-payment-pending.md)에 기록한다.
