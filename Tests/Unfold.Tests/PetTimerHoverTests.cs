@@ -246,6 +246,25 @@ public class PetTimerHoverTests
     }
 
     [AvaloniaFact]
+    public async Task TheTimerBarStaysStillWhileThePetAnimatesAndFollowsOnlyWhenThePetMoves()
+    {
+        using var scope = new Scope(); await scope.Load(); var pet = scope.Pet; var view = pet.PetView; var timer = pet.Overlay.Timer;
+        timer.Reposition(); var resting = timer.Position;
+        // A reaction whose painted pixels sit in a corner, then a lifted, squashed and mirrored pose.
+        var pixels = new uint[100]; pixels[0] = pixels[1] = pixels[10] = 0xffffffff;
+        view.SetFrames([new AnimationFrame(new PixelImage(10, 10, pixels), TimeSpan.FromSeconds(1))], true); Layout(pet);
+        Assert.NotEqual(pet.RestingScreenBounds, pet.InteractiveScreenBounds);
+        Assert.Equal(resting, timer.Position);
+        foreach (var mirrored in new[] { false, true })
+        {
+            view.SetPose(new PetPose(1.2, .8, .05), mirrored); Layout(pet);
+            Assert.Equal(resting, timer.Position);
+        }
+        pet.Position += new PixelVector(40, 0); Layout(pet);
+        Assert.Equal(new PixelPoint(resting.X + 40, resting.Y), timer.Position);
+    }
+
+    [AvaloniaFact]
     public async Task TimeCaptionAndControlsUseTheirOwnWindowWithoutArrangingThePet()
     {
         using var scope = new Scope(); await scope.Load(); var pet = scope.Pet; var timer = pet.Overlay.Timer;

@@ -42,18 +42,20 @@ public sealed class AnimationView : Control, IDisposable
     private bool loop;
     private int index;
     private Point[] frameOffsets = [];
-    private Rect interactiveEnvelope;
+    private Rect interactiveEnvelope, restingEnvelope;
     internal event Action? InteractiveBoundsChanged;
-    internal Rect InteractiveBounds
+    internal Rect InteractiveBounds => Local(interactiveEnvelope);
+    /// <summary>The envelope kept by <see cref="KeepRestingBounds"/>, without pose or facing.</summary>
+    internal Rect RestingBounds => Local(restingEnvelope.Width > 0 ? restingEnvelope : interactiveEnvelope);
+    /// <summary>Takes the current clip's envelope as the pet's resting body. Placement and the timer bar measure this
+    /// body, so later reaction clips, poses and walking never move them.</summary>
+    internal void KeepRestingBounds() => restingEnvelope = interactiveEnvelope;
+    private Rect Local(Rect envelope)
     {
-        get
-        {
-            var size = Math.Min(Bounds.Width, Bounds.Height);
-            if (interactiveEnvelope.Width <= 0 || size <= 0) return new Rect(default, Bounds.Size);
-            return new Rect((Bounds.Width - size) / 2 + interactiveEnvelope.X * size,
-                (Bounds.Height - size) / 2 + interactiveEnvelope.Y * size,
-                interactiveEnvelope.Width * size, interactiveEnvelope.Height * size);
-        }
+        var size = Math.Min(Bounds.Width, Bounds.Height);
+        if (envelope.Width <= 0 || size <= 0) return new Rect(default, Bounds.Size);
+        return new Rect((Bounds.Width - size) / 2 + envelope.X * size, (Bounds.Height - size) / 2 + envelope.Y * size,
+            envelope.Width * size, envelope.Height * size);
     }
     private PetPose pose = PetPose.Neutral;
     private bool facingLeft;
@@ -294,6 +296,16 @@ public sealed class AnimationView : Control, IDisposable
         return new Rect(((size - image.Width) / 2d + left + offset.X) / size,
             ((size - image.Height) / 2d + top + offset.Y) / size,
             (right - left + 1d) / size, (bottom - top + 1d) / size);
+    }
+    /// <summary>The shown frame's pixel under a local point, or null outside the image.</summary>
+    internal uint? PixelAt(Point point)
+    {
+        if (frames.Count == 0) return null;
+        var rect = ImageRect(); if (!rect.Contains(point) || rect.Width <= 0) return null;
+        var image = liveImage ?? frames[index].Image;
+        var x = Math.Min(image.Width - 1, (int)((point.X - rect.X) / rect.Width * image.Width));
+        var y = Math.Min(image.Height - 1, (int)((point.Y - rect.Y) / rect.Height * image.Height));
+        return image.Pixels[y * image.Width + x];
     }
     public bool OpaqueAt(Point point, bool includeEdgeTolerance)
     {

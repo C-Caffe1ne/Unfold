@@ -143,19 +143,11 @@ public sealed partial class PetWindow
             animation.SetRunning(!blocked);
             if (!blocked && !Overlay.HoldsPlacement && !runtime.DiagnosticMode)
             {
-                var screen = (OperatingSystem.IsMacOS() ? Screens.ScreenFromPoint(PetAnchor) : null)
-                    ?? Screens.ScreenFromWindow(this) ?? Screens.Primary;
-                if (screen is not null)
+                if (PetScreen is not null)
                 {
-                    var macOS = OperatingSystem.IsMacOS();
-                    var area = PlacementArea(screen.Bounds, screen.WorkingArea, macOS);
-                    if (macOS)
-                    {
-                        var anchor = PetAnchor;
-                        Position += wander.Step(anchor, new Size(animation.Width, animation.Height), area, DesktopScaling, seconds) - anchor;
-                        RefreshSpeech();
-                    }
-                    else Position = wander.Step(Position, new Size(animation.Width, animation.Height), area, DesktopScaling, seconds);
+                    // Walking keeps the body on screen with the same bounds as a placed pet, so a pet left at an edge stays there.
+                    Position = wander.Step(Position, PlacementBounds(), DesktopScaling, seconds);
+                    if (OperatingSystem.IsMacOS()) RefreshSpeech();
                     animation.SetPose(PetPose.Neutral, wander.FacingLeft);
                 }
             }

@@ -24,7 +24,6 @@ internal static partial class SmokeDiagnostics
         var directory = Path.Combine(AppPaths.DataRoot, "verification"); Directory.CreateDirectory(directory);
         try
         {
-            runtime.ConfirmActionOverride = (_, _, _) => Task.FromResult(0);
             await runtime.Start(false, true);
             await Task.Delay(250);
             var startupMs = elapsed.Elapsed.TotalMilliseconds;
@@ -32,7 +31,6 @@ internal static partial class SmokeDiagnostics
             Capture(desktop.MainWindow!, Path.Combine(directory, "settings.png"));
             Capture(runtime.ActivePet, Path.Combine(directory, "pet.png"));
             var settings = desktop.MainWindow!;
-            var accountScreen = await VerifyAccountScreen(runtime, desktop, directory);
             var settingsLayout = await VerifySettingsLayout(settings, directory);
             await VerifyResponsiveLayout(settings, directory);
             var settingsChrome = await VerifyNativeWindowLifecycle(runtime, settings, directory);
@@ -49,7 +47,7 @@ internal static partial class SmokeDiagnostics
             }
             finally { updateDialog.Close(); }
 
-            await VerifyActionConfirmations(runtime, settings, directory);
+            await VerifyImmediateStop(runtime, settings, directory);
             var intervalInput = settings.GetVisualDescendants().OfType<NumericUpDown>().Single(input => input.Name == "ReminderInterval");
             var breakDurationInput = settings.GetVisualDescendants().OfType<NumericUpDown>().Single(input => input.Name == "BreakDurationMinutes");
             if (intervalInput.IsEnabled || breakDurationInput.IsEnabled)
@@ -249,11 +247,12 @@ internal static partial class SmokeDiagnostics
                 workingSetBytes = process.WorkingSet64, managedBytes = GC.GetTotalMemory(false),
                 oneCoreCpuPercent = (process.TotalProcessorTime - cpuBefore).TotalMilliseconds / sample.Elapsed.TotalMilliseconds * 100,
                 characters = runtime.Characters.Count, imageFiles = Directory.GetFiles(directory, "*.png").Length,
-                completedBreaks = runtime.BreakHistory.Completions.Count, simulatedSessionTiming = true, simulatedActionConfirmation = true,
+                completedBreaks = runtime.BreakHistory.Completions.Count, simulatedSessionTiming = true,
                 retiredAuthoringSettingsRemoved = true,
                 exportedBreaks = 1, simulatedExportDestination = true,
                 timerPausedApplyWaitSeconds = 1.2, timerStopWaitSeconds = 1.2, timerControlsVerified = true, timerDigitMotionVerified = true,
                 nativeWindowConfigurationVerified = true, windowLifecycleVerified = true, nativeWindowClientFrameVerified = true,
+                dockFollowsSettingsWindowVerified = OperatingSystem.IsMacOS(),
                 nativeCaptionInputVerified = false, nativeChrome = new { settings = settingsChrome, update = updateChrome }, timerRefinements,
                 appUpdateDialogVerified = true, updaterInstalled = runtime.Updates.State != AppUpdateState.UnsupportedInstall, petSpeechDirectionsVerified = true,
                 petContextMenuVerified = true, petScaleAndDebugPreviewVerified = true, speechTitleOnlyGeometryVerified = true,
@@ -261,8 +260,8 @@ internal static partial class SmokeDiagnostics
                 petPackInstallUpdateRepairVerified = true, simulatedPackPicker = true, settingsLayout, weeklyReview, reviewLayout, themes,
                 customPetGifAuthoringVerified = true, timerPetPreviewRestored = true, packImportPreviewRemoved = true,
                 currentSettingsPreservedDuringMigration = true, pngPetSaveAndReloadVerified = true,
-                sharedDesignDialogsVerified = true, pinnedPageActionsVerified = true, accountScreen,
-                responsiveMinimum = new { width = 640, height = 560, verified = true }, actionConfirmationCancelVerified = true,
+                sharedDesignDialogsVerified = true, pinnedPageActionsVerified = true,
+                responsiveMinimum = new { width = 640, height = 560, verified = true },
                 idleSeconds = PlatformServices.IdleTime().TotalSeconds, os = Environment.OSVersion.ToString(), framework = Environment.Version.ToString() };
             AtomicFile.Write(Path.Combine(directory, "smoke.json"), JsonSerializer.SerializeToUtf8Bytes(report, CharacterLibrary.JsonOptions));
             await runtime.Quit();
@@ -272,40 +271,6 @@ internal static partial class SmokeDiagnostics
             AtomicFile.Write(Path.Combine(directory, "smoke.json"), JsonSerializer.SerializeToUtf8Bytes(new { success = false, error = error.ToString() }, CharacterLibrary.JsonOptions));
             AppPaths.Log(error); runtime.Dispose(); desktop.Shutdown(1);
         }
-    }
-    private static async Task<object> VerifyAccountScreen(AppRuntime runtime, IClassicDesktopStyleApplicationLifetime desktop, string directory)
-    {
-        runtime.ShowAccount();
-        var window = desktop.Windows.OfType<AccountWindow>().Single();
-        runtime.ShowAccount();
-        if (desktop.Windows.OfType<AccountWindow>().Count() != 1) throw new InvalidOperationException("Duplicate account windows.");
-        await Task.Delay(100); window.UpdateLayout();
-        if (window.FindControl<TextBlock>("AccountHeading")!.Text != runtime.AccountContent.Copy.WelcomeTitle
-            || window.FindControl<Image>("AccountCompanion")!.Source is null)
-            throw new InvalidOperationException("Account presentation did not load its content/assets.");
-        Capture(window, Path.Combine(directory, "account-login.png"));
-        window.MinWidth = 640; window.MinHeight = 560; window.Width = 640; window.Height = 560;
-        await Task.Delay(100); window.UpdateLayout();
-        var scroll = window.FindControl<ScrollViewer>("AccountFormScroll")!;
-        if (scroll.Extent.Width > scroll.Viewport.Width + 1) throw new InvalidOperationException("Account form overflows horizontally.");
-        var quit = window.FindControl<Button>("AccountQuit")!;
-        if (!quit.Classes.Contains("danger") || quit.Foreground is not Avalonia.Media.ISolidColorBrush quitColor || quitColor.Color != DesignSystem.Error.Color)
-            throw new InvalidOperationException("Account quit action lost its danger color.");
-        var quitOrigin = quit.TranslatePoint(default, window);
-        if (!quit.IsVisible || quitOrigin is null || quit.Bounds.Width <= 0 || quit.Bounds.Height <= 0
-            || quitOrigin.Value.X < 0 || quitOrigin.Value.Y < 0
-            || quitOrigin.Value.X + quit.Bounds.Width > window.ClientSize.Width + 1
-            || quitOrigin.Value.Y + quit.Bounds.Height > window.ClientSize.Height + 1)
-            throw new InvalidOperationException("Account quit action is outside the minimum window.");
-        Capture(window, Path.Combine(directory, "account-login-minimum.png"));
-        var nativeChrome = VerifyNativeChrome(window);
-        window.Close();
-        if (window.IsVisible || desktop.MainWindow?.IsVisible != true ||
-            !AppRuntime.HasSeenCurrentAccountWelcome(Path.Combine(AppPaths.DataRoot, "account-welcome-seen")))
-            throw new InvalidOperationException("Diagnostic account dismissal did not persist.");
-        return new { contentLoaded = true, diagnosticDismissal = true, duplicatePrevented = true, noHorizontalOverflow = true, quitAvailable = true,
-            footerBypassRemoved = true, nativeChrome,
-            authenticationPerformed = false, paymentPerformed = false };
     }
     private static void VerifySpeechBubble(PetWindow window, string expectedTitle, double expectedHeight, params string[] forbiddenBodyText)
     {
@@ -687,10 +652,16 @@ internal static partial class SmokeDiagnostics
             VerifyBodyScrollGutter(window, PetBuilderControls);
             window.Width = 1120; window.Height = 800; await Task.Delay(200); window.UpdateLayout();
             Capture(window, Path.Combine(directory, "settings-pet-create-tab.png"));
-            Press(window, "SettingsNavTimer"); await Task.Delay(100);
-            Press(window, "SettingsNavPacks"); await Task.Delay(100); window.UpdateLayout();
-            if (petName.Text != "작성 중인 펫")
-                throw new InvalidOperationException("Pet draft was lost during sidebar navigation.");
+            // Leaving with changes asks to save; cancelling keeps the draft on the pet page.
+            Press(window, "SettingsNavTimer");
+            await Until(() => window.OwnedWindows.Any());
+            var leavePrompt = window.OwnedWindows.Single();
+            AppRuntime.PrepareDiagnosticWindow(leavePrompt); await Task.Delay(80); leavePrompt.UpdateLayout();
+            Capture(leavePrompt, Path.Combine(directory, "pet-leave-prompt.png"));
+            Press(leavePrompt, "취소"); await Task.Delay(100); window.UpdateLayout();
+            if (window.OwnedWindows.Any() || petName.Text != "작성 중인 펫" ||
+                !window.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "SettingsNavPacks").Classes.Contains("primary"))
+                throw new InvalidOperationException("Cancelling the pet leave prompt did not keep the draft on the pet page.");
             window.MinWidth = 640; window.MinHeight = 560; window.Width = 860; window.Height = 680;
             await Task.Delay(200); window.UpdateLayout();
             VerifyPetActionCards(window, expectWrap: false);
@@ -806,7 +777,7 @@ internal static partial class SmokeDiagnostics
                 inWindowTabsVerified = true, settingsTabVerified = true, homeTimingVerified = true,
                 petManagementLibraryFirstVerified = true, petManagementBuilderVerified = true,
                 routineProfileEntryRemoved = true,
-                petDraftPreserved = true, petCardAddButtonRemoved = true, petSelectorWidth = picker.Bounds.Width,
+                petLeavePromptVerified = true, petCardAddButtonRemoved = true, petSelectorWidth = picker.Bounds.Width,
                 settingsOptionsScrollRequired, settingsOptionsExtentHeight, settingsOptionsViewportHeight,
                 settingsOptionsTopOffset, settingsOptionsBottomOffset, settingsOptionsCapturesDiffer, settingsOptionsCaptureFiles,
                 settingsPreferencesStyling, homeDashboard };
@@ -1020,14 +991,22 @@ internal static partial class SmokeDiagnostics
         await Until(() => window.WindowState == WindowState.Maximized);
         window.WindowState = WindowState.Normal;
         await Until(() => window.WindowState == WindowState.Normal);
+        static void ExpectDock(nint policy, string when)
+        {
+            if (OperatingSystem.IsMacOS() && MacDock.Policy() != policy)
+                throw new InvalidOperationException($"The Dock icon did not follow the settings window {when}.");
+        }
+        ExpectDock(MacDock.Regular, "while it was open");
         window.Close();
         if (window.IsVisible || runtime.Clock.Paused != paused || runtime.Clock.Stopped != stopped)
             throw new InvalidOperationException("Closing the settings window changed the timer instead of hiding the window.");
+        ExpectDock(MacDock.Accessory, "after it closed");
         runtime.ShowSettings();
         window.Width = originalSize.Width; window.Height = originalSize.Height; window.Position = originalPosition;
         await Task.Delay(80); window.UpdateLayout();
         if (!window.IsVisible)
             throw new InvalidOperationException("The settings window did not reopen after native close.");
+        ExpectDock(MacDock.Regular, "after it reopened");
         var surface = window.GetVisualDescendants().OfType<Border>().Single(item => item.Name == "SettingsWindowSurface");
         var frame = window.GetVisualDescendants().OfType<Border>().Single(item => item.Name == "SettingsFrame");
         var inset = window.IsExtendedIntoWindowDecorations ? window.WindowDecorationMargin : default;
@@ -1057,41 +1036,23 @@ internal static partial class SmokeDiagnostics
         return chrome;
     }
 
-    private static async Task VerifyActionConfirmations(AppRuntime runtime, Window owner, string directory)
+    private static async Task VerifyImmediateStop(AppRuntime runtime, Window owner, string directory)
     {
-        var original = runtime.ConfirmActionOverride;
-        runtime.ConfirmActionOverride = null;
-        try
-        {
-            var now = runtime.DiagnosticTime;
-            runtime.Clock.Start(now);
-            runtime.Clock.Tick(now + TimeSpan.FromSeconds(3), TimeSpan.Zero, TimeSpan.FromMinutes(5));
-            await runtime.UpdateSettings(runtime.Settings);
-            var countdown = owner.GetVisualDescendants().OfType<AnimatedCountdown>().Single();
-            countdown.StopAnimation();
-            Press(owner, "TimerStop");
-            if (!runtime.Clock.Stopped || runtime.Clock.Remaining != runtime.Clock.Interval || owner.OwnedWindows.Any() ||
-                !countdown.HasDigitMotion || countdown.MotionDirection != 1)
-                throw new InvalidOperationException("Timer Stop did not stop immediately without a dialog.");
-            await Task.Delay(60);
-            Capture(owner, Path.Combine(directory, "timer-stopped-immediate.png"));
-            await Task.Delay(150); Capture(owner, Path.Combine(directory, "timer-stopped-reset-in.png"));
-            await Task.Delay(210); Capture(owner, Path.Combine(directory, "timer-stopped-reset-settled.png"));
-            Press(owner, "TimerToggle");
-            foreach (var (action, capture) in new[] { ("SettingsQuit", "confirm-quit.png") })
-            {
-                var stopped = runtime.Clock.Stopped;
-                Press(owner, action);
-                await Until(() => owner.OwnedWindows.Any());
-                var dialog = owner.OwnedWindows.Single();
-                AppRuntime.PrepareDiagnosticWindow(dialog); await Task.Delay(80); dialog.UpdateLayout();
-                Capture(dialog, Path.Combine(directory, capture));
-                Press(dialog, "취소"); await Task.Delay(80);
-                if (runtime.Clock.Stopped != stopped || !owner.IsVisible || owner.OwnedWindows.Any())
-                    throw new InvalidOperationException("Cancelling an action confirmation changed the app state.");
-            }
-        }
-        finally { runtime.ConfirmActionOverride = original; }
+        var now = runtime.DiagnosticTime;
+        runtime.Clock.Start(now);
+        runtime.Clock.Tick(now + TimeSpan.FromSeconds(3), TimeSpan.Zero, TimeSpan.FromMinutes(5));
+        await runtime.UpdateSettings(runtime.Settings);
+        var countdown = owner.GetVisualDescendants().OfType<AnimatedCountdown>().Single();
+        countdown.StopAnimation();
+        Press(owner, "TimerStop");
+        if (!runtime.Clock.Stopped || runtime.Clock.Remaining != runtime.Clock.Interval || owner.OwnedWindows.Any() ||
+            !countdown.HasDigitMotion || countdown.MotionDirection != 1)
+            throw new InvalidOperationException("Timer Stop did not stop immediately without a dialog.");
+        await Task.Delay(60);
+        Capture(owner, Path.Combine(directory, "timer-stopped-immediate.png"));
+        await Task.Delay(150); Capture(owner, Path.Combine(directory, "timer-stopped-reset-in.png"));
+        await Task.Delay(210); Capture(owner, Path.Combine(directory, "timer-stopped-reset-settled.png"));
+        Press(owner, "TimerToggle");
     }
     private static async Task VerifyCountdownMotion(string directory)
     {

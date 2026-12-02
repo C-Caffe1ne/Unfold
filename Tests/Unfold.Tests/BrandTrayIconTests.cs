@@ -42,7 +42,7 @@ public class BrandTrayIconTests
         {
             Environment.SetEnvironmentVariable("UNFOLD_DATA_DIR", temp.Path);
             using var lifetime = new ClassicDesktopStyleApplicationLifetime();
-            using var runtime = new AppRuntime(lifetime) { AccountServiceFactory = () => new FakeAccountService() };
+            using var runtime = new AppRuntime(lifetime);
             await runtime.Start(false);
             var tray = Assert.Single(TrayIcon.GetIcons(Application.Current!)!);
             Assert.True(tray.IsVisible); Assert.NotNull(tray.Menu);

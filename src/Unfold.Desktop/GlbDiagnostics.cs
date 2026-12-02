@@ -17,7 +17,6 @@ internal static class GlbDiagnostics
         Window? window = null; PetBuilderView? page = null;
         try
         {
-            runtime.ConfirmActionOverride = (_, _, _) => Task.FromResult(0);
             await runtime.Start(true, true); runtime.Reset();
             window = new Window { Width = 620, Height = 850, MinWidth = 480, MinHeight = 560, Background = Ui.Background };
             page = new PetBuilderView(window, runtime.Library, runtime.SelectInstalledCharacter, _ => Task.CompletedTask, chooseMedia: () => Task.FromResult<string?>(file));

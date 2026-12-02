@@ -1,4 +1,3 @@
-using System.Reflection;
 using Avalonia.Controls;
 using Avalonia.Controls.Chrome;
 using Avalonia.Headless;
@@ -16,7 +15,6 @@ namespace Unfold.Tests;
 public class NativeWindowChromeTests
 {
     [AvaloniaTheory]
-    [InlineData("account")]
     [InlineData("update")]
     [InlineData("review")]
     [InlineData("custom-pet")]
@@ -25,7 +23,6 @@ public class NativeWindowChromeTests
         using var updates = new AppUpdates(new UpdateTestBackend());
         Window window = kind switch
         {
-            "account" => new AccountWindow(new(AccountScreenContent.Load(), new FakeAccountService())),
             "update" => new UpdateWindow(updates, () => Task.FromResult(false)),
             "review" => new BreakReviewWindow(new BreakHistory().Review),
             _ => new CustomPetWindow(Path.Combine(AppContext.BaseDirectory, "Fixtures", "pet-motion.gif"))
@@ -78,40 +75,6 @@ public class NativeWindowChromeTests
         Assert.True(sdk >= new Version(26, 0), $"The apphost declares macOS SDK {sdk}.");
     }
 
-    [AvaloniaFact]
-    public async Task OsCloseOnThePurchaseGateOffersTheExistingQuitInsteadOfDoingNothing()
-    {
-        var quits = 0; var allowClose = false;
-        var window = new AccountWindow(new(AccountScreenContent.Load(), new FakeAccountService()),
-            () => { quits++; return Task.CompletedTask; }, requiresPurchase: true, allowClose: () => allowClose);
-        try
-        {
-            window.Show(); Layout();
-            Assert.True(OsClose(window));
-            await Task.Yield(); Layout();
-            Assert.True(window.IsVisible);
-            Assert.Equal(1, quits);
-            // A programmatic close of the gate stays a silent no-op, as before.
-            window.Close(); await Task.Yield(); Layout();
-            Assert.True(window.IsVisible);
-            Assert.Equal(1, quits);
-        }
-        finally { allowClose = true; window.Close(); }
-    }
-
-    [AvaloniaFact]
-    public async Task OsCloseOfTheWelcomeScreenClosesWithoutAskingToQuit()
-    {
-        var quits = 0;
-        var window = new AccountWindow(new(AccountScreenContent.Load(), new FakeAccountService()),
-            () => { quits++; return Task.CompletedTask; });
-        window.Show(); Layout();
-        Assert.False(OsClose(window));
-        await Task.Yield(); Layout();
-        Assert.False(window.IsVisible);
-        Assert.Equal(0, quits);
-    }
-
     private static Version MachOSdk(string path)
     {
         using var reader = new BinaryReader(File.OpenRead(path));
@@ -133,11 +96,6 @@ public class NativeWindowChromeTests
         }
         throw new InvalidDataException("The apphost has no LC_BUILD_VERSION.");
     }
-
-    /// <summary>The platform's close notification (title bar button, Cmd+W, Alt+F4), not <see cref="Window.Close()"/>.</summary>
-    private static bool OsClose(Window window) => (bool)typeof(Window)
-        .GetMethod("HandleClosing", BindingFlags.NonPublic | BindingFlags.Instance)!
-        .Invoke(window, [WindowCloseReason.WindowClosing])!;
 
     private static void Layout()
     {

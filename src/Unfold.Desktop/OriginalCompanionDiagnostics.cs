@@ -18,7 +18,6 @@ internal static class OriginalCompanionDiagnostics
         Window? review = null;
         try
         {
-            runtime.ConfirmActionOverride = (_, _, _) => Task.FromResult(0);
             await runtime.Start(true, true); runtime.Stop();
             await runtime.UpdateSettings(runtime.Settings with { ReminderSoundsEnabled = false });
             var results = new List<object>();

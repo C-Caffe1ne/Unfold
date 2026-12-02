@@ -1,6 +1,6 @@
 namespace Unfold.Core;
 
-/// <summary>An opt-in art/runtime contract, independent of custom-pet authoring and purchases.</summary>
+/// <summary>An opt-in art/runtime contract, independent of custom-pet authoring.</summary>
 public static class OriginalCompanion
 {
     public const string Profile = "unfold-original-v1";

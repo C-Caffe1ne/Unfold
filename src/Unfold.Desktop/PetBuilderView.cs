@@ -106,10 +106,10 @@ internal sealed class PetBuilderView : UserControl, IDisposable
         return files.FirstOrDefault()?.TryGetLocalPath();
     }
     private void UpdateBusy() { pets.IsEnabled = !IsBusy; media.SetImportEnabled(!IsBusy); glb.SetImportEnabled(!IsBusy); BusyChanged?.Invoke(); }
-    internal async Task<bool> CanCloseDraft()
+    internal async Task<bool> CanCloseDraft(bool leaving = false)
     {
         if (IsBusy) return false;
-        if (media.HasUnsavedChanges) { editor.Content = media; if (!await media.CanCloseDraft()) return false; }
+        if (media.HasUnsavedChanges) { editor.Content = media; if (!await media.CanCloseDraft(leaving)) return false; }
         if (glb.HasUnsavedChanges) { editor.Content = glb; if (!await glb.CanCloseDraft()) return false; }
         return true;
     }

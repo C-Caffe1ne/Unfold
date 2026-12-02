@@ -15,15 +15,14 @@ public sealed partial class PetWindow
     // Diagnostics compare exact window positions; reduce-motion keeps the original direct drag.
     private bool MotionAllowed => !runtime.DiagnosticMode && !ReduceMotion();
 
-    /// <summary>The window top-left range on the pet's screen; Right/Bottom are the largest X/Y.</summary>
-    internal PixelRect ThrowBounds()
+    /// <summary>Placement bounds over every screen together: the pet stops at the desktop's outer edges while
+    /// dragged, crosses between monitors freely, and settles on one screen when released.</summary>
+    private PixelRect DragBounds()
     {
-        var screen = (OperatingSystem.IsMacOS() ? Screens.ScreenFromPoint(PetAnchor) : null)
-            ?? Screens.ScreenFromWindow(this) ?? Screens.Primary;
-        var area = screen is null ? new PixelRect(Position, new PixelSize(1, 1))
-            : PlacementArea(screen.Bounds, screen.WorkingArea, OperatingSystem.IsMacOS());
-        var width = (int)Math.Ceiling(Width * DesktopScaling); var height = (int)Math.Ceiling(Height * DesktopScaling);
-        return new(area.X, area.Y, Math.Max(0, area.Width - width), Math.Max(0, area.Height - height));
+        var areas = Screens.All.Select(screen => PlacementArea(screen.Bounds, screen.WorkingArea, OperatingSystem.IsMacOS())).ToArray();
+        if (areas.Length == 0) return PlacementBounds();
+        var left = areas.Min(area => area.X); var top = areas.Min(area => area.Y);
+        return PlacementBounds(new PixelRect(left, top, areas.Max(area => area.Right) - left, areas.Max(area => area.Bottom) - top));
     }
 
     private void BeginThrowTracking(PixelPoint pointer)
@@ -35,6 +34,8 @@ public sealed partial class PetWindow
 
     private void TrackDrag(PixelPoint pointer, PixelPoint? target)
     {
+        // Pushing past an edge leaves the pet at the edge, so releasing there has nothing to correct.
+        if (target is { } wanted) target = Clamp(wanted, DragBounds());
         throwMotion.Track(target ?? throwMotion.Target, new(pointer.X, pointer.Y), MotionNow);
         if (target is { } direct && !springDrag) Position = direct;
     }
@@ -42,7 +43,7 @@ public sealed partial class PetWindow
     /// <summary>Returns true when the release became a throw; the rest of the release runs after landing.</summary>
     private bool ReleaseDrag(bool dragged)
     {
-        if (dragged && springDrag && MotionAllowed && throwMotion.Release(MotionNow, DesktopScaling)) return true;
+        if (dragged && springDrag && MotionAllowed && throwMotion.Release(MotionNow, DesktopScaling, DragBounds())) return true;
         throwMotion.Settle();
         if (dragged) Position = throwMotion.Target;
         return false;
@@ -56,7 +57,7 @@ public sealed partial class PetWindow
             return;
         }
         if (!throwMotion.IsFlying) return;
-        var (position, landed) = throwMotion.Fly(ThrowBounds(), seconds, DesktopScaling);
+        var (position, landed) = throwMotion.Fly(PlacementBounds(), seconds, DesktopScaling);
         Position = position;
         if (landed) _ = CompleteRelease(clicked: false);
     }

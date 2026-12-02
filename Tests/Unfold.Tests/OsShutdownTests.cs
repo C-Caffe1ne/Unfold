@@ -32,69 +32,10 @@ public class OsShutdownTests
         var request = await scope.RequestShutdown(true);
 
         Assert.False(request.Cancel);
-        Assert.Equal(0, scope.Confirmations);
         Assert.True(closed);
         Assert.Null(scope.Runtime.ActivePet);
         Assert.Empty(scope.Lifetime.Windows);
         Assert.Equal(1, scope.Exits);
-    }
-
-    [AvaloniaFact]
-    public async Task OsShutdownClosesThePurchaseGateAndDisposesItsServiceWithoutSigningOut()
-    {
-        using var scope = new Scope();
-        await scope.Runtime.Start(false);
-        var account = Assert.IsType<AccountWindow>(scope.Runtime.ActiveAccount);
-        Assert.True(account.IsVisible);
-        Assert.False(scope.Runtime.AccessAllowed);
-
-        var request = await scope.RequestShutdown(true);
-
-        Assert.False(request.Cancel);
-        Assert.Equal(0, scope.Confirmations);
-        Assert.True(scope.Service.Disposed);
-        Assert.Equal(0, scope.Service.SignOutCalls);
-        Assert.Equal(0, scope.Service.ClearCalls);
-        Assert.Null(scope.Runtime.ActiveAccount);
-        Assert.Empty(scope.Lifetime.Windows);
-        Assert.Equal(1, scope.Exits);
-    }
-
-    [AvaloniaFact]
-    public async Task OsShutdownDoesNotWaitForAnAlreadyPendingManualQuit()
-    {
-        using var scope = new Scope();
-        await scope.Runtime.Start(false, true);
-        var confirmation = new TaskCompletionSource<int>();
-        scope.Runtime.ConfirmActionOverride = (_, _, _) => { scope.Confirmations++; return confirmation.Task; };
-        var quit = scope.Runtime.Quit();
-        Assert.False(quit.IsCompleted);
-
-        var request = await scope.RequestShutdown(true);
-
-        Assert.False(request.Cancel);
-        Assert.Equal(1, scope.Confirmations);
-        Assert.Empty(scope.Lifetime.Windows);
-        Assert.Equal(1, scope.Exits);
-        confirmation.SetResult(0);
-        await quit;
-        Assert.Equal(1, scope.Exits);
-    }
-
-    [AvaloniaFact]
-    public async Task NonWindowsShutdownRequestStillAsksForConfirmationAndCanBeCancelled()
-    {
-        using var scope = new Scope();
-        await scope.Runtime.Start(false, true);
-        var settings = Assert.IsType<SettingsWindow>(scope.Lifetime.MainWindow);
-
-        var request = await scope.RequestShutdown(false);
-
-        Assert.True(request.Cancel);
-        Assert.Equal(1, scope.Confirmations);
-        Assert.True(settings.IsVisible);
-        Assert.Contains(settings, scope.Lifetime.Windows);
-        Assert.Equal(0, scope.Exits);
     }
 
     private sealed class Scope : IDisposable
@@ -102,16 +43,14 @@ public class OsShutdownTests
         private readonly string? previous = Environment.GetEnvironmentVariable("UNFOLD_DATA_DIR");
         private readonly TempDirectory temp = new();
         public ClassicDesktopStyleApplicationLifetime Lifetime { get; } = new() { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-        public FakeAccountService Service { get; } = new();
         public AppRuntime Runtime { get; }
-        public int Confirmations, Exits;
+        public int Exits;
         public Scope()
         {
             Environment.SetEnvironmentVariable("UNFOLD_DATA_DIR", temp.Path);
             typeof(ClassicDesktopStyleApplicationLifetime).GetMethod("BeforeInit", BindingFlags.NonPublic | BindingFlags.Instance)!
                 .Invoke(Lifetime, null);
-            Runtime = new(Lifetime) { AccountServiceFactory = () => Service };
-            Runtime.ConfirmActionOverride = (_, _, _) => { Confirmations++; return Task.FromResult(1); };
+            Runtime = new(Lifetime);
             Lifetime.Exit += (_, _) => Exits++;
         }
         public async Task<ShutdownRequestedEventArgs> RequestShutdown(bool windowsSessionEnding)

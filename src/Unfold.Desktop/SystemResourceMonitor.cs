@@ -18,6 +18,8 @@ internal interface ISystemResourceSource
 
 internal sealed class SystemResourceMonitor : IDisposable
 {
+    // CPU usage needs two samples, so the one after a fresh baseline comes sooner than the interval.
+    private static readonly TimeSpan FirstCpuSampleDelay = TimeSpan.FromSeconds(1);
     private readonly object stateLock = new();
     // Shared across sessions: a native call cannot be forcibly cancelled when the UI hides.
     private readonly SemaphoreSlim sampling = new(1, 1);
@@ -105,7 +107,8 @@ internal sealed class SystemResourceMonitor : IDisposable
                 previousCpu = cpu;
                 previousTime = time;
                 Publish(new(percent, memory, time), sessionGeneration);
-                await Task.Delay(interval, token).ConfigureAwait(false);
+                var delay = percent is null && cpu is not null && FirstCpuSampleDelay < interval ? FirstCpuSampleDelay : interval;
+                await Task.Delay(delay, token).ConfigureAwait(false);
             }
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }

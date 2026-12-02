@@ -36,11 +36,12 @@ public sealed class PetActionFilesUiTests
             var add = Find<Button>(owner, "CustomPetAddFile_idle");
             Assert.False(add.IsEnabled); Assert.False(Find<Control>(owner, "CustomPetOrder_idle").IsVisible);
             Click(owner, Find<Button>(owner, "CustomPetFile_idle"));
-            await Until(() => !view.IsBusy && view.Draft.Files("idle").Count == 1);
+            // The card refreshes after the new file's preview, a moment after IsBusy clears.
+            await Until(() => !view.IsBusy && view.Draft.Files("idle").Count == 1 && add.IsEnabled);
             Assert.True(add.IsEnabled);
 
             Click(owner, add);
-            await Until(() => !view.IsBusy && view.Draft.Files("idle").Count == 2);
+            await Until(() => !view.IsBusy && view.Draft.Files("idle").Count == 2 && Find<Control>(owner, "CustomPetOrder_idle").IsVisible);
             Assert.Equal("b.png", view.Draft.Files("idle")[1].FileName);
             Assert.True(Find<Control>(owner, "CustomPetOrder_idle").IsVisible);
             Assert.NotNull(Find<Button>(owner, "CustomPetRemoveFile_idle_1"));
@@ -56,7 +57,7 @@ public sealed class PetActionFilesUiTests
             await Until(() => !view.IsBusy && view.Draft.Files("idle").Count == 3);
             Assert.Equal(0u, view.Draft.Files("idle")[2].LoadFrames()[0].Image.Pixels[0] >> 24); // Joins the action's cleanup.
             Click(owner, add);
-            await Until(() => !view.IsBusy && view.Draft.Files("idle").Count == 4);
+            await Until(() => !view.IsBusy && view.Draft.Files("idle").Count == 4 && !add.IsEnabled);
             Assert.False(add.IsEnabled);
 
             Find<Button>(owner, "CustomPetRemoveFile_idle_1").RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent)); Layout(owner);

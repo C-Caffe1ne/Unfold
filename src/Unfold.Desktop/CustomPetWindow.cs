@@ -62,7 +62,9 @@ internal sealed class CustomPetView : UserControl, IDisposable
     private bool syncingOrder;
     private bool syncingCleanup;
     private sealed record CleanupControls(CheckBox Remove, CheckBox Align, Slider Tolerance, TextBlock ToleranceValue,
-        Border Swatch, TextBlock KeyText, Control Options, Avalonia.Threading.DispatcherTimer Debounce);
+        Border Swatch, TextBlock KeyText, Button Pick, Control Options, Avalonia.Threading.DispatcherTimer Debounce);
+    // While set, the preview shows that action's unprocessed first file and a click picks its backdrop color.
+    private string? pickingKey;
     private readonly Button assign, create, open, save, editPet, removePet;
     private readonly StackPanel slots = new() { Name = "CustomPetActionSlots", Spacing = 8 };
     private readonly StackPanel previewButtons = new() { Spacing = 8, Orientation = Orientation.Horizontal };
@@ -109,6 +111,19 @@ internal sealed class CustomPetView : UserControl, IDisposable
             paused = !paused; Refresh();
         }); pause.Name = "PauseCustomPet";
         preview.Completed += () => { if (!closed) { completed = true; Refresh(); } };
+        preview.PointerPressed += async (_, e) =>
+        {
+            if (pickingKey is not { } key || busy || !e.GetCurrentPoint(preview).Properties.IsLeftButtonPressed) return;
+            // A transparent pixel is already clear; keep picking until an opaque color is chosen.
+            if (preview.PixelAt(e.GetPosition(preview)) is not { } pixel || pixel >> 24 < 128) return;
+            e.Handled = true; CancelKeyPick();
+            if (!await ApplyCleanup(key, 0xFF000000 | pixel)) await Preview(key);
+        };
+        KeyDown += async (_, e) =>
+        {
+            if (e.Key != Avalonia.Input.Key.Escape || pickingKey is null) return;
+            e.Handled = true; await EndKeyPick();
+        };
         previewButtons.Children.Add(pause);
         BuildActionSlots();
         create = AsyncButton(L.T("펫 팩 만들기…"), () => Export()); create.Name = "CreateCustomPetPack"; Ui.Primary(create);
@@ -311,7 +326,10 @@ internal sealed class CustomPetView : UserControl, IDisposable
             BorderBrush = DesignSystem.Outline, BorderThickness = new Thickness(1), VerticalAlignment = VerticalAlignment.Center };
         var keyText = Ui.Caption(""); keyText.VerticalAlignment = VerticalAlignment.Center;
         var keyLabel = Ui.Caption(L.T("배경색")); keyLabel.VerticalAlignment = VerticalAlignment.Center;
-        var keyRow = Ui.Row(keyLabel, swatch, keyText); keyRow.Spacing = 8;
+        var pick = Ui.Button("", () => _ = PickKeyColor(key)); pick.Name = "CustomPetPickKeyColor_" + key;
+        ConfigureSlotButton(pick, "M3,21 V18 L12,9 L15,12 L6,21 Z M10,7 L11.5,5.5 L18.5,12.5 L17,14 Z " +
+            "M12.75,6.75 L16.25,3.25 L20.75,7.75 L17.25,11.25 Z", L.T("배경색 고르기"));
+        var keyRow = Ui.Row(keyLabel, swatch, keyText, pick); keyRow.Spacing = 8;
         var tolerance = new Slider { Name = "CustomPetTolerance_" + key, Minimum = 0, Maximum = 100, Value = ClipProcessing.DefaultTolerance,
             TickFrequency = 1, IsSnapToTickEnabled = true, HorizontalAlignment = HorizontalAlignment.Stretch };
         AutomationProperties.SetName(tolerance, L.T("허용 범위"));
@@ -331,24 +349,26 @@ internal sealed class CustomPetView : UserControl, IDisposable
             if (populating || syncingCleanup) return;
             debounce.Stop(); debounce.Start();
         };
-        cleanups[key] = new(remove, align, tolerance, value, swatch, keyText, options, debounce);
+        cleanups[key] = new(remove, align, tolerance, value, swatch, keyText, pick, options, debounce);
         options.IsVisible = false;
         var toggles = new WrapPanel { Orientation = Orientation.Horizontal, ItemSpacing = 16 };
         toggles.Children.Add(remove); toggles.Children.Add(align);
         var cleanup = Ui.Column(toggles, options); cleanup.Spacing = 8; cleanup.Name = "CustomPetCleanup_" + key;
         return cleanup;
     }
-    internal async Task ApplyCleanup(string key)
+    /// <summary>Cleans every file of the action with the card's settings; <paramref name="keyColor"/> is a color the user
+    /// picked. Returns whether the files changed and the preview shows the result.</summary>
+    internal async Task<bool> ApplyCleanup(string key, uint? keyColor = null)
     {
-        if (busy || closed || populating || !cleanups.TryGetValue(key, out var controls) || draft.ProcessingSource(key) is not { } source) return;
+        if (busy || closed || populating || !cleanups.TryGetValue(key, out var controls) || draft.ProcessingSource(key) is not { } source) return false;
         var current = draft.Processing(key);
         var remove = controls.Remove.IsChecked == true;
-        // Keep the detected screen color while the background stays removed; a new first file detects again.
+        // Keep the detected or picked screen color while the background stays removed; a new first file detects again.
         var settings = remove
-            ? new ClipProcessing(true, current.RemoveBackground ? current.KeyColor : PetMediaProcessing.DetectKeyColor(source.Thumbnail),
+            ? new ClipProcessing(true, keyColor ?? (current.RemoveBackground ? current.KeyColor : PetMediaProcessing.DetectKeyColor(source.Thumbnail)),
                 (int)Math.Round(controls.Tolerance.Value), controls.Align.IsChecked == true)
             : new ClipProcessing(AlignFeet: controls.Align.IsChecked == true);
-        if (settings == current) return;
+        if (settings == current) return false;
         busy = true; preview.SetRunning(false); Refresh();
         status.Foreground = DesignSystem.Muted; status.Text = L.T("배경을 정리하고 있어요…");
         try
@@ -358,17 +378,50 @@ internal sealed class CustomPetView : UserControl, IDisposable
             var results = new ImportedPetClip[sources.Length];
             for (var index = 0; index < sources.Length; index++)
                 results[index] = await PetMediaProcessor.Apply(sources[index], settings, cancellation.Token);
-            if (closed) return;
+            if (closed) return false;
             for (var index = 0; index < sources.Length; index++) draft.SetProcessedClip(key, sources[index], settings, results[index], index);
             changed = true;
             SetThumbnail(key, results[0]);
             status.Text = "";
             busy = false;
             await Preview(key);
+            return true;
         }
         catch (OperationCanceledException) when (closed) { }
         catch (Exception error) { ShowError(error); }
         finally { busy = false; if (!closed) Refresh(); }
+        return false;
+    }
+    private async Task PickKeyColor(string key)
+    {
+        if (busy || closed) return;
+        if (pickingKey == key) { await EndKeyPick(); return; }
+        if (draft.ProcessingSource(key) is not { } source) return;
+        var request = ++previewGeneration;
+        try
+        {
+            var frames = await Task.Run(source.LoadFrames, cancellation.Token);
+            if (closed || request != previewGeneration) return;
+            preview.SetFrames(frames, false, pixel: draft.PixelPreview);
+            pickingKey = previewAction = key; completed = false;
+            preview.Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Cross);
+            status.Foreground = DesignSystem.Muted; status.Text = L.T("미리보기에서 지울 배경색을 눌러 주세요.");
+            Refresh();
+        }
+        catch (OperationCanceledException) when (closed) { }
+        catch (Exception error) { ShowError(error); }
+    }
+    private async Task EndKeyPick()
+    {
+        if (pickingKey is not { } key) return;
+        CancelKeyPick(); Refresh();
+        await Preview(key);
+    }
+    private void CancelKeyPick()
+    {
+        if (pickingKey is null) return;
+        pickingKey = null; preview.Cursor = null;
+        if (status.Text == L.T("미리보기에서 지울 배경색을 눌러 주세요.")) status.Text = "";
     }
     private void SyncCleanup()
     {
@@ -388,7 +441,8 @@ internal sealed class CustomPetView : UserControl, IDisposable
                 finally { syncingCleanup = false; }
             }
             var enabled = !busy && draft.Clips.ContainsKey(key);
-            controls.Remove.IsEnabled = controls.Align.IsEnabled = controls.Tolerance.IsEnabled = enabled;
+            controls.Remove.IsEnabled = controls.Align.IsEnabled = controls.Tolerance.IsEnabled = controls.Pick.IsEnabled = enabled;
+            controls.Pick.Classes.Set("primary", pickingKey == key);
             controls.Options.IsVisible = controls.Remove.IsChecked == true;
             var color = settings.RemoveBackground ? settings.KeyColor : 0u;
             controls.Swatch.Background = new SolidColorBrush(Color.FromUInt32(color));
@@ -425,7 +479,7 @@ internal sealed class CustomPetView : UserControl, IDisposable
     {
         if (e.Property == IsVisibleProperty) UpdatePlayback();
     }
-    private void UpdatePlayback() => preview.SetRunning(TopLevel.GetTopLevel(this) is not null && owner.IsVisible && !closed && !busy && !paused && !completed);
+    private void UpdatePlayback() => preview.SetRunning(TopLevel.GetTopLevel(this) is not null && owner.IsVisible && !closed && !busy && !paused && !completed && pickingKey is null);
     public void Dispose()
     {
         if (closed) return;
@@ -510,7 +564,7 @@ internal sealed class CustomPetView : UserControl, IDisposable
     }
     private void ClearPreview()
     {
-        previewGeneration++; previewAction = null; completed = false; preview.SetFrames([], true); Refresh();
+        CancelKeyPick(); previewGeneration++; previewAction = null; completed = false; preview.SetFrames([], true); Refresh();
     }
     private void ShowSelectedAction()
     {
@@ -587,6 +641,7 @@ internal sealed class CustomPetView : UserControl, IDisposable
     private async Task Preview(string key, int index = 0)
     {
         if (closed || draft.Files(key).ElementAtOrDefault(index) is not { } clip) return;
+        CancelKeyPick();
         var request = ++previewGeneration;
         try
         {
@@ -627,7 +682,7 @@ internal sealed class CustomPetView : UserControl, IDisposable
     }
     private void ResetDraft()
     {
-        previewGeneration++; previewAction = null; preview.SetFrames([], true);
+        CancelKeyPick(); previewGeneration++; previewAction = null; preview.SetFrames([], true);
         populating = true;
         try
         {
@@ -639,19 +694,20 @@ internal sealed class CustomPetView : UserControl, IDisposable
         finally { populating = false; }
         Refresh();
     }
-    internal async Task<bool> CanCloseDraft()
+    /// <summary>Asks before quitting, or before leaving pet management when <paramref name="leaving"/> is set.</summary>
+    internal async Task<bool> CanCloseDraft(bool leaving = false)
     {
         if (busy)
         {
-            status.Text = L.T("파일 작업이 끝난 뒤 종료해 주세요.");
+            status.Text = leaving ? L.T("파일 작업이 끝난 뒤 이동해 주세요.") : L.T("파일 작업이 끝난 뒤 종료해 주세요.");
             return false;
         }
         if (!HasUnsavedChanges) return true;
         var canSave = !string.IsNullOrWhiteSpace(name.Text) && draft.Clips.ContainsKey("idle") && pendingPath is null;
         var choice = await Ui.Confirm(owner, L.T("작성 중인 펫을 저장할까요?"),
-            canSave ? L.T("저장하지 않고 종료하면 작성 중인 이름과 행동 배정이 사라져요.") :
+            canSave ? leaving ? L.T("저장하지 않고 나가면 작성 중인 이름과 행동 배정이 사라져요.") : L.T("저장하지 않고 종료하면 작성 중인 이름과 행동 배정이 사라져요.") :
                 L.T("펫 이름과 필수 ‘기본’을 넣고 가져온 파일을 배정하면 저장할 수 있어요. 계속 작성하거나 초안을 버릴 수 있어요."),
-            canSave ? L.T("저장하고 종료") : L.T("계속 작성"), L.T("버리기"), L.T("취소"));
+            canSave ? leaving ? L.T("저장") : L.T("저장하고 종료") : L.T("계속 작성"), L.T("버리기"), L.T("취소"));
         if (choice == 1) return true;
         if (choice != 0 || !canSave) return false;
         if (!draft.IsEditing) return await Export(showCreated: false);
@@ -661,7 +717,7 @@ internal sealed class CustomPetView : UserControl, IDisposable
     private void Refresh()
     {
         open.IsEnabled = name.IsEnabled = action.IsEnabled = selectedAction.IsEnabled = !busy;
-        pause.IsEnabled = !busy && previewAction is not null;
+        pause.IsEnabled = !busy && previewAction is not null && pickingKey is null;
         pause.Content = completed ? L.T("다시 재생") : paused ? L.T("계속 재생") : L.T("일시정지");
         UpdatePlayback();
         pendingCard.IsVisible = pendingPath is not null;

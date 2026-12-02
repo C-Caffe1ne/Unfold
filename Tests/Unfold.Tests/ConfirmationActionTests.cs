@@ -20,8 +20,6 @@ public class ConfirmationActionTests
         runtime.Clock.Tick(TimeSpan.FromSeconds(3), TimeSpan.Zero, TimeSpan.FromMinutes(5));
         var session = new BreakSession(BreakRoutines.All[0], "default-cat");
         runtime.Reminder.Invite(session); runtime.StartBreak();
-        var confirmations = 0;
-        runtime.ConfirmActionOverride = (_, _, _) => { confirmations++; return Task.FromResult(1); };
         var pending = runtime.RequestStop();
         Assert.True(pending.IsCompletedSuccessfully);
         await pending;
@@ -30,45 +28,24 @@ public class ConfirmationActionTests
         Assert.Empty(runtime.BreakHistory.Completions);
         await runtime.RequestStop();
         Dispatcher.UIThread.RunJobs();
-        Assert.Equal(0, confirmations);
         Assert.Empty(scope.Owner.OwnedWindows);
         Assert.True(runtime.Clock.Stopped);
     }
 
     [AvaloniaFact]
-    public async Task QuitCancelAndTitlebarClosePreserveTimerAndReminder()
+    public async Task QuitEndsTheAppImmediatelyWithoutAConfirmation()
     {
         using var scope = new Scope(); var runtime = scope.Runtime;
-        var session = new BreakSession(BreakRoutines.All[0], "default-cat");
-        runtime.Reminder.Invite(session); runtime.StartBreak();
-        var remaining = runtime.Clock.Remaining;
-        var pending = runtime.Quit(); var dialog = await Dialog(scope.Owner);
-        await runtime.Quit(); await runtime.RequestStop();
-        Assert.Single(scope.Owner.OwnedWindows);
-        Choice(dialog, "취소"); await pending;
-        Assert.True(scope.Owner.IsVisible); Assert.Same(session, runtime.Reminder.Session);
-        Assert.False(runtime.Clock.Stopped); Assert.Equal(remaining, runtime.Clock.Remaining);
-
-        pending = runtime.Quit(); (await Dialog(scope.Owner)).Close(); await pending;
-        Assert.True(scope.Owner.IsVisible); Assert.Same(session, runtime.Reminder.Session);
-        Assert.False(runtime.Clock.Stopped); Assert.Equal(remaining, runtime.Clock.Remaining);
+        await runtime.Start(false, true);
+        var settings = Assert.IsType<SettingsWindow>(scope.MainWindow);
+        Assert.NotNull(runtime.ActivePet);
+        var pending = runtime.Quit(); Dispatcher.UIThread.RunJobs();
+        Assert.True(pending.IsCompletedSuccessfully);
+        Assert.Empty(settings.OwnedWindows); Assert.Null(runtime.ActivePet);
     }
 
     [AvaloniaFact]
-    public async Task VisibleAccountWindowOwnsTheQuitConfirmation()
-    {
-        using var scope = new Scope();
-        scope.Runtime.ShowAccount();
-        var account = Assert.IsType<AccountWindow>(scope.Runtime.ActiveAccount);
-        var pending = scope.Runtime.Quit();
-        var dialog = await Dialog(account);
-        Assert.Empty(scope.Owner.OwnedWindows);
-        Choice(dialog, "취소"); await pending;
-        Assert.True(account.IsVisible);
-    }
-
-    [AvaloniaFact]
-    public async Task QuitApprovalStillRunsTheUnsavedPetDraftGuard()
+    public async Task QuitStillAsksToSaveAnUnsavedPet()
     {
         using var scope = new Scope(); var runtime = scope.Runtime;
         await runtime.Start(false, true);
@@ -77,13 +54,14 @@ public class ConfirmationActionTests
         Dispatcher.UIThread.RunJobs(); PetLibraryTestNavigation.OpenBuilder(settings);
         var name = settings.GetVisualDescendants().OfType<TextBox>().Single(c => c.Name == "CustomPetName");
         name.Text = "저장하지 않은 펫";
-        var pending = runtime.Quit(); Choice(await Dialog(settings), "종료");
-        var guard = await Dialog(settings);
-        Assert.Equal("저장하지 않은 펫", name.Text); Assert.False(pending.IsCompleted);
+        var pending = runtime.Quit(); var guard = await Dialog(settings);
+        Assert.False(pending.IsCompleted);
         guard.Close(); await pending;
-        Assert.Equal("저장하지 않은 펫", name.Text); Assert.True(settings.IsVisible);
+        Assert.Equal("저장하지 않은 펫", name.Text); Assert.True(settings.IsVisible); Assert.NotNull(runtime.ActivePet);
         pending = runtime.Quit(); Choice(await Dialog(settings), "취소"); await pending;
-        Assert.Equal("저장하지 않은 펫", name.Text); Assert.True(settings.IsVisible);
+        Assert.Equal("저장하지 않은 펫", name.Text); Assert.True(settings.IsVisible); Assert.NotNull(runtime.ActivePet);
+        pending = runtime.Quit(); Choice(await Dialog(settings), "버리기"); await pending;
+        Assert.Null(runtime.ActivePet);
     }
 
     [AvaloniaFact]

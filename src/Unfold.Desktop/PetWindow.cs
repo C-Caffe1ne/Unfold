@@ -125,12 +125,15 @@ public sealed partial class PetWindow : Window
         if (selected?.HasOriginalBehavior == true && runtime.Reminder.Notice == PetNotice.Resting)
             originalStretchSession = runtime.Reminder.Session;
         animation.SetFrames(frames, selected?.Manifest.Animations["idle"].Loop ?? true, selected?.Manifest.RenderStyle == "pixel", selected?.HasOriginalBehavior == true, selected?.Manifest.Animations["idle"].PingPong == true);
+        animation.KeepRestingBounds();
+        if (IsVisible) ClampPosition(); // A larger body must not start past the edge the last pet sat on.
     }
     internal void ShowReminderFallback(CharacterPackage selected)
     {
         InvalidatePlayback(); ResetCompanion(); character = null; ActiveAnimation = "idle";
         animation.SetFrames([new(selected.StillImage, TimeSpan.FromSeconds(1))],
             true, selected.Manifest.RenderStyle == "pixel", selected.HasOriginalBehavior);
+        animation.KeepRestingBounds();
         // Leave character unset so a later notice/focus request can retry the repaired GIF.
     }
     internal async Task React(string? preferred = null)
@@ -258,15 +261,42 @@ public sealed partial class PetWindow : Window
         ClampPosition(); Overlay.Reposition();
     }
 
+    // Clamp only the pet. The independent overlay fits itself to the work area.
     private void ClampPosition()
     {
-        var screen = (OperatingSystem.IsMacOS() ? Screens.ScreenFromPoint(PetAnchor) : null)
-            ?? Screens.ScreenFromWindow(this) ?? Screens.Primary;
-        if (screen is null) return;
-        // Clamp only the pet. The independent overlay fits itself to the work area.
-        var area = PlacementArea(screen.Bounds, screen.WorkingArea, OperatingSystem.IsMacOS());
-        var pet = PetBubbleLayout.Create(runtime.Settings.BubbleDirection, false, petSize: animation.Width);
-        var anchor = PetAnchor;
-        Position += pet.Position(anchor, DesktopScaling, area) - anchor;
+        if (PetScreen is null) return;
+        Position = Clamp(Position, PlacementBounds());
     }
+
+    /// <summary>The resting body in desktop pixels. Unlike <see cref="InteractiveScreenBounds"/> it ignores the current
+    /// clip, pose and facing.</summary>
+    internal PixelRect RestingScreenBounds
+    {
+        get
+        {
+            var rect = animation.RestingBounds; var scale = DesktopScaling;
+            var left = Math.Clamp(rect.X, 0, animation.Width); var top = Math.Clamp(rect.Y, 0, animation.Height);
+            var right = Math.Clamp(rect.Right, left, animation.Width); var bottom = Math.Clamp(rect.Bottom, top, animation.Height);
+            if (right <= left || bottom <= top) { left = top = 0; right = animation.Width; bottom = animation.Height; }
+            return new PixelRect(Position.X + (int)Math.Floor(left * scale), Position.Y + (int)Math.Floor(top * scale),
+                (int)Math.Ceiling((right - left) * scale), (int)Math.Ceiling((bottom - top) * scale));
+        }
+    }
+
+    /// <summary>The screen under the resting body; the window's transparent corner may sit past a screen edge.</summary>
+    internal Avalonia.Platform.Screen? PetScreen => Screens.ScreenFromPoint(RestingScreenBounds.Center) ?? Screens.ScreenFromWindow(this) ?? Screens.Primary;
+
+    /// <summary>The window top-left range that keeps the resting body inside <paramref name="area"/>, or the pet's
+    /// screen; Right/Bottom are the largest X/Y. The transparent canvas around the body may leave the screen.</summary>
+    internal PixelRect PlacementBounds(PixelRect? area = null)
+    {
+        var screen = PetScreen;
+        var target = area ?? (screen is null ? new PixelRect(Position, new PixelSize(1, 1))
+            : PlacementArea(screen.Bounds, screen.WorkingArea, OperatingSystem.IsMacOS()));
+        var body = RestingScreenBounds.Translate(new PixelVector(-Position.X, -Position.Y));
+        return new(target.X - body.X, target.Y - body.Y, Math.Max(0, target.Width - body.Width), Math.Max(0, target.Height - body.Height));
+    }
+
+    internal static PixelPoint Clamp(PixelPoint position, PixelRect bounds) =>
+        new(Math.Clamp(position.X, bounds.X, bounds.Right), Math.Clamp(position.Y, bounds.Y, bounds.Bottom));
 }

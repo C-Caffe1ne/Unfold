@@ -41,7 +41,7 @@ public sealed partial class AppRuntime
     {
         if (!startupUpdatesReady || startupUpdateShown || DiagnosticMode || backgroundStart || disposed || quitting ||
             Updates.State is not (AppUpdateState.Available or AppUpdateState.Ready)) return;
-        Window? owner = accountWindow is { IsVisible: true } ? accountWindow : settingsWindow;
+        Window? owner = settingsWindow;
         if (owner is not { IsVisible: true, IsEnabled: true }) return;
         if (owner.OwnedWindows.Any(window => window.IsDialog)) return;
         startupUpdateShown = true;
@@ -56,7 +56,7 @@ public sealed partial class AppRuntime
         var shown = updateWindow;
         shown.Closed += (_, _) => { if (updateWindow == shown) updateWindow = null; };
         if (DiagnosticMode) PrepareDiagnosticWindow(shown);
-        var owner = accountWindow is { IsVisible: true } ? accountWindow : (Window?)settingsWindow ?? desktop.MainWindow;
+        var owner = (Window?)settingsWindow ?? desktop.MainWindow;
         if (owner is { IsVisible: true })
         {
             if (modal) _ = shown.ShowDialog(owner); else shown.Show(owner);

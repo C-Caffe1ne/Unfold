@@ -86,7 +86,7 @@ internal sealed class PetOverlayWindow : Window
         if (closed || !pet.IsVisible) return;
         var scale = pet.DesktopScaling;
         var anchor = pet.PetAnchor;
-        var screen = pet.Screens.ScreenFromPoint(anchor) ?? pet.Screens.Primary;
+        var screen = pet.PetScreen;
         var area = screen?.WorkingArea ?? new PixelRect(anchor.X - 1000, anchor.Y - 600, 2400, 1600);
         var body = pet.InteractiveScreenBounds;
         var placement = PetOverlayPlacement.Calculate(body, scale, area,
@@ -166,7 +166,7 @@ internal sealed class PetOverlayWindow : Window
         // Keep the confirmation on the same native level so it covers the controls.
         dialog.Topmost = Topmost;
         var scale = pet.DesktopScaling;
-        var area = pet.Screens.ScreenFromPoint(pet.PetAnchor)?.WorkingArea;
+        var area = pet.PetScreen?.WorkingArea;
         var width = (int)Math.Ceiling(dialog.Width * scale);
         var height = (int)Math.Ceiling(dialog.Height * scale);
         var gap = (int)Math.Ceiling(DesignSystem.PetBubbleGap * scale);

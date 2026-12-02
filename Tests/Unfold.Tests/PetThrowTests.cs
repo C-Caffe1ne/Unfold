@@ -26,10 +26,36 @@ public class PetThrowTests
         if (kind == "original") Assert.Contains(pet.ActiveAnimation, new[] { "pickup", "held" });
         for (var tick = 0; tick < 4000 && pet.IsThrown; tick++) pet.AdvanceThrow(.016);
         Assert.False(pet.IsThrown);
-        var bounds = pet.ThrowBounds();
+        var bounds = pet.PlacementBounds();
         Assert.Equal(bounds.Bottom, pet.Position.Y); Assert.InRange(pet.Position.X, bounds.X, bounds.Right);
+        var screen = pet.PetScreen!; // The visible feet, not the transparent canvas, land on the floor.
+        Assert.Equal(PetWindow.PlacementArea(screen.Bounds, screen.WorkingArea, OperatingSystem.IsMacOS()).Bottom, pet.RestingScreenBounds.Bottom);
         if (kind == "original") Assert.Equal("land", pet.ActiveAnimation);
         await Until(() => scope.Runtime.Settings.PetX == pet.PetAnchor.X && scope.Runtime.Settings.PetY == pet.PetAnchor.Y);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(120)] [InlineData(16)]
+    public async Task APetPushedIntoACornerStaysThereWithItsBodyAgainstBothEdges(int stepMs)
+    {
+        using var scope = new Scope(); await scope.Select("original"); var pet = scope.Pet;
+        var screen = pet.PetScreen!; var area = PetWindow.PlacementArea(screen.Bounds, screen.WorkingArea, OperatingSystem.IsMacOS());
+        var corner = pet.PlacementBounds();
+        // The body starts 30 pixels short of the corner and the pointer keeps pushing past it.
+        pet.Position = new(corner.Right - 30, corner.Bottom - 30); Layout(pet);
+        var last = Drag(pet, scope.PaintedPoint(), new Vector(25, 25), stepMs);
+        // While the pointer still holds it, the pet waits at the corner instead of following past it.
+        for (var tick = 0; tick < 40; tick++) pet.AdvanceThrow(.05);
+        Assert.Equal(new PixelPoint(corner.Right, corner.Bottom), pet.Position);
+        pet.MouseUp(last, MouseButton.Left); Layout(pet);
+        Assert.False(pet.IsThrown); // Pushing into the edges is a placement, not a throw that bounces back.
+        Assert.Equal(new PixelPoint(corner.Right, corner.Bottom), pet.Position);
+        Assert.Equal(area.Right, pet.RestingScreenBounds.Right); Assert.Equal(area.Bottom, pet.RestingScreenBounds.Bottom);
+        // Only the transparent canvas around the body passes the edge.
+        Assert.True(pet.Position.X + pet.PetView.Width * pet.DesktopScaling > area.Right);
+        await Until(() => scope.Runtime.Settings.PetX == pet.PetAnchor.X && scope.Runtime.Settings.PetY == pet.PetAnchor.Y);
+        pet.HandleDisplaysChanged();
+        Assert.Equal(new PixelPoint(corner.Right, corner.Bottom), pet.Position);
     }
 
     [AvaloniaFact]

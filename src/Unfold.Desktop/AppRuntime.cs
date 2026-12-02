@@ -23,7 +23,6 @@ public readonly record struct TrayReminderStatus(string Status, string ToolTip)
 
 public sealed partial class AppRuntime : IDisposable
 {
-    internal const string AccountWelcomeRevision = "account-checkout-kr-v1";
     public AppSettings Settings { get; private set; }
     public CharacterLibrary Library { get; }
     public StretchClock Clock { get; }
@@ -35,10 +34,6 @@ public sealed partial class AppRuntime : IDisposable
     public BreakHistory BreakHistory { get; private set; }
     public string? BreakHistoryError => breakHistoryError is null ? null : L.T(breakHistoryError);
     private string? breakHistoryError;
-    internal AccountWindow? ActiveAccount => accountWindow;
-    internal AccountSession? AccountSession => accountSession;
-    internal bool AccountSignOutPending { get; private set; }
-    internal Func<IAccountScreenService>? AccountServiceFactory { get; set; }
     public PetReminder Reminder { get; } = new();
     internal PetReminder PresentedReminder => Reminder.HasNotice ? Reminder : reminderPreview ?? Reminder;
     public PetNotice? PreviewNotice => reminderPreview?.Notice;
@@ -61,21 +56,6 @@ public sealed partial class AppRuntime : IDisposable
     private TrayIcon? tray;
     private NativeMenuItem? trayStatus, trayPause, trayPet, trayFocusReminder;
     private SettingsWindow? settingsWindow;
-    private AccountWindow? accountWindow;
-    private AccountSession? accountSession;
-    private readonly CancellationTokenSource accountLifetime = new();
-    private readonly AccountScreenContent accountSource = AccountScreenContent.Load();
-    private (AppLanguage Language, AccountScreenContent Content)? accountContent;
-    internal AccountScreenContent AccountContent
-    {
-        get
-        {
-            if (accountContent is not { } cached || cached.Language != L.Current)
-                accountContent = cached = (L.Current, accountSource.Localized());
-            return cached.Content;
-        }
-    }
-    private readonly string accountWelcomeFile = Path.Combine(AppPaths.DataRoot, "account-welcome-seen");
     private PetWindow? pet;
     private readonly ReminderSoundPlayer soundPlayer = new();
     internal int DueSoundRequests { get; private set; }
@@ -85,7 +65,6 @@ public sealed partial class AppRuntime : IDisposable
     private bool disposed;
     private bool quitPending, stopPending;
     private bool petNoticeSuppressed;
-    internal Func<string, string, string[], Task<int>>? ConfirmActionOverride { get; set; }
     private bool openingReminder, historyWritable = true;
     private int reminderGeneration;
     internal int ReminderRevision => reminderGeneration;
@@ -148,15 +127,9 @@ public sealed partial class AppRuntime : IDisposable
         DiagnosticMode = diagnostic;
         if (diagnostic) MotionPreference.Source = static () => false;
         backgroundStart = background;
-        purchaseGateEnabled = !diagnostic;
-        accountStartupPending = purchaseGateEnabled;
         settingsWindow = new(this); desktop.MainWindow = settingsWindow;
         settingsWindow.Activated += (_, _) => TryShowStartupUpdate();
-        instanceActivation = new SingleInstance(() =>
-        {
-            if (accountWindow is { IsVisible: true }) { accountWindow.WindowState = WindowState.Normal; accountWindow.Activate(); }
-            else ShowSettings();
-        });
+        instanceActivation = new SingleInstance(ShowSettings);
         if (diagnostic) PrepareDiagnosticWindow(settingsWindow);
         try
         {
@@ -169,26 +142,17 @@ public sealed partial class AppRuntime : IDisposable
             await Reload();
             if (disposed || quitting) return;
             BuildTray();
-            if (purchaseGateEnabled)
-            {
-                Clock.Stop(monotonic.Elapsed);
-                if (accountStartupPending) await RestoreAccountAtStartup();
-            }
-            else
-            {
-                timer.Start(); Clock.Start(monotonic.Elapsed); await UpdatePet();
-                if (!background) ShowSettings();
-            }
+            timer.Start(); Clock.Start(monotonic.Elapsed); await UpdatePet();
+            if (!background) ShowSettings();
             startupUpdatesReady = true;
             TryShowStartupUpdate();
         }
         catch (Exception error)
         {
             if (diagnostic) throw;
-            CancelAccountRestore();
             if (disposed || quitting) return;
             ShowSettings();
-            await Ui.Error((Window?)accountWindow ?? settingsWindow, error);
+            await Ui.Error(settingsWindow, error);
         }
     }
     public async Task Reload()
@@ -237,8 +201,6 @@ public sealed partial class AppRuntime : IDisposable
     internal Task SetPetFavorite(string id, bool favorite) => UpdateSettings(Settings.WithPetFavorite(id, favorite));
     private void Tick()
     {
-        if (!AccessAllowed) return;
-        if (purchaseGateEnabled && DateTimeOffset.UtcNow >= nextAccessCheck) _ = RecheckPurchaseAccess();
         TimeSpan idle;
         try { idle = PlatformServices.IdleTime(); ActivityError = null; }
         catch (Exception error) { idle = TimeSpan.FromDays(1); if (ActivityError != error.Message) AppPaths.Log(error); ActivityError = error.Message; }
@@ -260,116 +222,28 @@ public sealed partial class AppRuntime : IDisposable
         TrayStatus = TrayReminderStatus.Create(Reminder.Notice, remaining, clockState);
         if (tray is not null) tray.ToolTipText = TrayStatus.ToolTip;
         if (trayStatus is not null) trayStatus.Header = TrayStatus.Status;
-        if (trayFocusReminder is not null) trayFocusReminder.IsEnabled = AccessAllowed && Reminder.Session is not null;
-        if (trayPause is not null) trayPause.IsEnabled = AccessAllowed;
-        if (trayPet is not null) trayPet.IsEnabled = AccessAllowed;
-        if (!AccessAllowed)
-        {
-            TrayStatus = new(L.T("로그인·구매 확인 필요"), L.T("Unfold · 로그인·구매 확인 필요"));
-            if (tray is not null) tray.ToolTipText = TrayStatus.ToolTip;
-            if (trayStatus is not null) trayStatus.Header = TrayStatus.Status;
-        }
+        if (trayFocusReminder is not null) trayFocusReminder.IsEnabled = Reminder.Session is not null;
         if (trayPause is not null) trayPause.Header = Clock.Stopped ? L.T("시작") : Clock.Paused ? L.T("계속") : L.T("일시정지");
         if (trayPet is not null) trayPet.Header = Settings.ShowPet ? L.T("펫 숨기기") : L.T("펫 표시");
     }
-    public void TogglePause() { if (!AccessAllowed) return; Clock.TogglePause(monotonic.Elapsed); Changed?.Invoke(); }
+    public void TogglePause() { Clock.TogglePause(monotonic.Elapsed); Changed?.Invoke(); }
     public void Stop() { CancelReminder(); Clock.Stop(monotonic.Elapsed); Changed?.Invoke(); }
     public Task RequestStop()
     {
-        if (!AccessAllowed || quitting || disposed || stopPending || quitPending || updateRestartPending) return Task.CompletedTask;
+        if (quitting || disposed || stopPending || quitPending || updateRestartPending) return Task.CompletedTask;
         stopPending = true;
         try { Stop(); }
         finally { stopPending = false; }
         return Task.CompletedTask;
     }
-    public void Reset() { if (!AccessAllowed) return; CancelReminder(); Clock.Reset(monotonic.Elapsed); Changed?.Invoke(); }
+    public void Reset() { CancelReminder(); Clock.Reset(monotonic.Elapsed); Changed?.Invoke(); }
     private void CancelReminder() { reminderGeneration++; Reminder.Cancel(); RefreshPetNotice(); }
-    public void ShowSettings() { backgroundStart = false; if (accountStartupPending) return; if (!AccessAllowed) { ShowAccount(); return; } if (settingsWindow is null) return; settingsWindow.Show(); settingsWindow.ResumePreview(); settingsWindow.WindowState = WindowState.Normal; if (!DiagnosticMode) settingsWindow.Activate(); TryShowStartupUpdate(); }
-    internal static bool HasSeenCurrentAccountWelcome(string path)
-    {
-        if (!File.Exists(path)) return false;
-        try { return File.ReadAllText(path).Trim() == AccountWelcomeRevision; }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-        {
-            AppPaths.Log(error);
-            return false;
-        }
-    }
-    public void ShowAccount()
-    {
-        if (disposed || quitting || AccountSignOutPending || accountStartupPending) return;
-        backgroundStart = false;
-        if (accountWindow is not null) { accountWindow.WindowState = WindowState.Normal; accountWindow.Activate(); TryShowStartupUpdate(); return; }
-        ShowAccount(CreateAccountModel());
-    }
-    private void ShowAccount(AccountScreenModel model)
-    {
-        var window = new AccountWindow(model, Quit, purchaseGateEnabled, () => disposed || quitting || AccountSignOutPending, SetLanguage);
-        accountWindow = window;
-        window.Activated += (_, _) => TryShowStartupUpdate();
-        window.Closed += async (_, _) =>
-        {
-            model.SessionChanged -= AccountSessionChanged;
-            accountWindow = null;
-            if (disposed || quitting) return;
-            if (purchaseGateEnabled)
-            {
-                if (AccountSignOutPending) return;
-                if (model.PurchaseReady && accountSession is not null) await GrantPurchaseAccess(!model.RestoredAutomatically || !backgroundStart);
-                else ShowAccount();
-                return;
-            }
-            // This records only dismissal of a welcome screen, never authentication or purchase.
-            try { File.WriteAllText(accountWelcomeFile, AccountWelcomeRevision); }
-            catch (Exception error) when (error is IOException or UnauthorizedAccessException) { AppPaths.Log(error); }
-            ShowSettings();
-        };
-        if (DiagnosticMode) PrepareDiagnosticWindow(window);
-        window.Show();
-        TryShowStartupUpdate();
-    }
-    private IAccountScreenService CreateAccountService() => AccountServiceFactory?.Invoke() ?? new DesktopAccountService(AccountContent);
-    public async Task SignOut()
-    {
-        if (disposed || AccountSignOutPending) return;
-        AccountSignOutPending = true;
-        CancelAccountRestore();
-        LockPurchaseAccess();
-        var session = accountSession;
-        accountSession = null;
-        accountWindow?.Close();
-        Changed?.Invoke();
-        var failed = false;
-        var storageFailed = false;
-        try
-        {
-            using var service = CreateAccountService();
-            if (session is not null)
-            {
-                await service.SignOutAsync(session, accountLifetime.Token);
-            }
-            else await service.ClearSavedSessionAsync();
-        }
-        catch (OperationCanceledException) when (disposed) { }
-        catch (Exception error)
-        { AppPaths.Log(error); failed = true; storageFailed = error is AccountException { Failure: AccountFailure.SessionStorageUnavailable }; }
-        finally
-        {
-            AccountSignOutPending = false;
-            if (!disposed)
-            {
-                Changed?.Invoke(); ShowAccount();
-                if (failed) accountWindow?.Model.ReportSignOutFailure(storageFailed);
-                settingsWindow?.HideToTray();
-            }
-        }
-    }
+    public void ShowSettings() { backgroundStart = false; if (settingsWindow is null) return; settingsWindow.Show(); settingsWindow.ResumePreview(); settingsWindow.WindowState = WindowState.Normal; if (!DiagnosticMode) settingsWindow.Activate(); TryShowStartupUpdate(); }
     internal void HideSettingsForDiagnostics() => settingsWindow?.HideToTray();
     public Task UpdateSettings(AppSettings value) => UpdateSettings(value, false);
     public Task HidePet() => UpdateSettings(Settings with { ShowPet = false }, true);
     private async Task UpdateSettings(AppSettings value, bool hideCurrentNotice)
     {
-        if (!AccessAllowed) throw new AccountException(AccountFailure.AuthenticationRequired);
         // Every selection path (home, import, library and diagnostics) shares the
         // same preference transition. Persistence must succeed before publishing it.
         if (value.SelectedCharacterId != Settings.SelectedCharacterId)
@@ -399,7 +273,6 @@ public sealed partial class AppRuntime : IDisposable
     }
     public void SetTheme(AppTheme theme)
     {
-        if (!AccessAllowed) return;
         if (Settings.Theme == theme) return;
         var value = Settings with { Theme = theme };
         value.Save(settingsFile);
@@ -446,12 +319,12 @@ public sealed partial class AppRuntime : IDisposable
         // both before resurrecting a pet nobody asked for anymore.
         if (pet == current && ShouldShowPet) current.ShowPet();
     }
-    private bool ShouldShowPet => AccessAllowed && (Settings.ShowPet || (!petNoticeSuppressed &&
+    private bool ShouldShowPet => (Settings.ShowPet || (!petNoticeSuppressed &&
         (PresentedReminder.HasNotice || pet?.IsCompletingReminder == true)));
     internal void RefreshPetAfterReaction() { RefreshPetNotice(); Changed?.Invoke(); }
     public async Task ShowReminder()
     {
-        if (!AccessAllowed || disposed || quitting) return;
+        if (disposed || quitting) return;
         ClearReminderPreview();
         if (Reminder.Session is not null) { RefreshPetNotice(); return; }
         if (openingReminder || quitting) return;
@@ -476,12 +349,11 @@ public sealed partial class AppRuntime : IDisposable
         catch (Exception error) { if (disposed || quitting || generation != reminderGeneration) return; if (DiagnosticMode) throw; AppPaths.Log(error); }
         finally { openingReminder = false; }
     }
-    public void StartBreak() { if (!AccessAllowed) return; Reminder.Start(monotonic.Elapsed); RefreshPetNotice(); Changed?.Invoke(); }
-    public void SnoozeBreak() { if (!AccessAllowed) return; Reminder.Snooze(); RefreshPetNotice(); Changed?.Invoke(); }
-    public void CompleteBreak() { if (!AccessAllowed) return; Reminder.Complete(monotonic.Elapsed); RefreshPetNotice(); Changed?.Invoke(); }
+    public void StartBreak() { Reminder.Start(monotonic.Elapsed); RefreshPetNotice(); Changed?.Invoke(); }
+    public void SnoozeBreak() { Reminder.Snooze(); RefreshPetNotice(); Changed?.Invoke(); }
+    public void CompleteBreak() { Reminder.Complete(monotonic.Elapsed); RefreshPetNotice(); Changed?.Invoke(); }
     public async Task ShowReminderPreview(PetNotice notice)
     {
-        if (!AccessAllowed) return;
         if (notice == PetNotice.None) { CloseReminderPreview(); return; }
         if (Reminder.HasNotice) throw new InvalidOperationException(L.T("진행 중인 알림을 먼저 완료하거나 미뤄 주세요."));
         var routine = BreakRoutines.All[0];
@@ -509,7 +381,7 @@ public sealed partial class AppRuntime : IDisposable
     private void ClearReminderPreview() => reminderPreview = null;
     public async Task FocusReminder()
     {
-        if (!AccessAllowed || Reminder.Session is null) return;
+        if (Reminder.Session is null) return;
         try { petNoticeSuppressed = false; await UpdatePet(); pet?.FocusReminder(); }
         catch (Exception error) { AppPaths.Log(error); }
     }
@@ -520,7 +392,7 @@ public sealed partial class AppRuntime : IDisposable
     }
     private void PlayReminderSound(ReminderSound sound)
     {
-        if (!AccessAllowed || !Settings.ReminderSoundsEnabled) return;
+        if (!Settings.ReminderSoundsEnabled) return;
         if (sound == ReminderSound.Due) DueSoundRequests++; else CompletionSoundRequests++;
         if (!DiagnosticMode) soundPlayer.Play(sound, Settings);
     }
@@ -623,33 +495,14 @@ public sealed partial class AppRuntime : IDisposable
         quitPending = true;
         try
         {
-            // Startup has no visible owner or running paid features to confirm.
-            if (!accountStartupPending && await ConfirmAction(L.T("Unfold를 종료할까요?"), L.T("Unfold를 종료하면 타이머와 휴식 알림도 종료돼요."), L.T("종료"), L.T("취소")) != 0) return;
+            // Quitting needs no confirmation; only an unsaved pet still asks to be saved.
+            if (settingsWindow is not null && !await settingsWindow.CanCloseDraft()) return;
             if (disposed) return;
-            var lockedOwner = AccessAllowed ? null : accountWindow;
-            if (settingsWindow is not null && !await settingsWindow.CanCloseDraft(lockedOwner)) return;
             quitting = true; Dispose(); desktop.Shutdown();
         }
         finally { quitPending = false; }
     }
-    private Task<int> ConfirmAction(string title, string message, params string[] choices)
-        => ConfirmAction(null, title, message, choices);
-    private Task<int> ConfirmAction(Window? confirmationOwner, string title, string message, params string[] choices)
-    {
-        if (ConfirmActionOverride is { } confirm) return confirm(title, message, choices);
-        var owner = accountWindow is { IsVisible: true } ? accountWindow : confirmationOwner ?? (Window?)settingsWindow ?? desktop.MainWindow ?? pet;
-        if (owner is null)
-        {
-            settingsWindow = new(this); desktop.MainWindow = settingsWindow; owner = settingsWindow;
-            if (DiagnosticMode) PrepareDiagnosticWindow(owner);
-        }
-        if (!owner.IsVisible)
-        {
-            if (owner == settingsWindow) ShowSettings(); else owner.Show();
-        }
-        return Ui.Confirm(owner, title, message, choices);
-    }
-    public void Dispose() { if (disposed) return; disposed = true; DisposeUpdates(); CancelAccountRestore(); accountLifetime.Cancel(); accountLifetime.Dispose(); accountSession = null; accountWindow?.Close(); timer.Stop(); noticeExpiryTimer.Stop(); scheduledNoticeExpiry = null; settingsWindow?.Dispose(); clips.Clear(); instanceActivation?.Dispose(); instanceActivation = null; tray?.Dispose(); tray = null; pet?.ClosePet(); pet = null; soundPlayer.Dispose(); }
+    public void Dispose() { if (disposed) return; disposed = true; DisposeUpdates(); timer.Stop(); noticeExpiryTimer.Stop(); scheduledNoticeExpiry = null; settingsWindow?.Dispose(); clips.Clear(); instanceActivation?.Dispose(); instanceActivation = null; tray?.Dispose(); tray = null; pet?.ClosePet(); pet = null; soundPlayer.Dispose(); }
     internal static void PrepareDiagnosticWindow(Window window)
     {
         // macOS can constrain an off-screen window down to 1x1 without explicit minimums.

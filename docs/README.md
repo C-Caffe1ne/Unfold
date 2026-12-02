@@ -1,13 +1,13 @@
 # 문서 안내
 
-v1.3.0: [릴리스 노트](releases/v1.3.0.md) · [배포 검증](validation/2026-10-22-v1.3.0-release.md). 이전 v1.2.1: [릴리스 노트](releases/v1.2.1.md) · [배포 검증](validation/2026-10-20-v1.2.1-release.md).
+v1.4.0(무료·로그인 없음): [릴리스 노트](releases/v1.4.0.md) · [배포 검증](validation/2026-12-02-v1.4.0-release.md). 이전 v1.3.0: [릴리스 노트](releases/v1.3.0.md) · [배포 검증](validation/2026-10-22-v1.3.0-release.md). 이전 v1.2.1: [릴리스 노트](releases/v1.2.1.md) · [배포 검증](validation/2026-10-20-v1.2.1-release.md).
 
 백엔드 관리: [보안 운영 절차](operations/backend-security.md), [적용·검증 결과](validation/2026-10-11-backend-security.md).
 운영 Live 결제의 pending 원인·웹훅 v21 배포·실제 결제 재전송과 앱 권한 조회 결과는 [Live 결제 복구](validation/2026-10-12-live-payment-pending.md)에 기록한다.
 
 새 세션·다른 IDE에서는 **[작업 인계](HANDOFF.md)**부터 읽는다. 기준 경로, 로컬에만 있는 커밋, 실행·저장 계약, 검증 근거와 다음 확인 순서를 모았다.
 
-현재 정식 배포 제품은 **C#·Avalonia 기반 Unfold v1.3.0**이다. 아래는 이전 개발 기록이다. 2026-10-20 동료 펫 P1 작업의 시작 소스는 `1.2.1`, HEAD `2de478a`이며, 작업 경로는 `/Users/hwanghyeonseong/Developer/GitHub/Unfold/.worktrees/pet-overlay-hover`, 브랜치는 `codex/pet-overlay-hover`다.
+현재 정식 배포 제품은 **C#·Avalonia 기반 Unfold v1.4.0**이다. 아래는 이전 개발 기록이다. 2026-10-20 동료 펫 P1 작업의 시작 소스는 `1.2.1`, HEAD `2de478a`이며, 작업 경로는 `/Users/hwanghyeonseong/Developer/GitHub/Unfold/.worktrees/pet-overlay-hover`, 브랜치는 `codex/pet-overlay-hover`다.
 당시 최신 공개 배포본은 `v1.2.1` (제품 소스 `09c9e72`)이다. 배포 검사와 실제 OS·업데이트 미검증 범위는 [배포 검증](validation/2026-10-20-v1.2.1-release.md)에 있다.
 [동료 펫 P1 실행 계획](plans/2026-10-20-companion-p1.md)의 S1 펫별 크기·즐겨찾기, S2 로컬 라이브러리, S3 선택형 CPU·메모리 정보, S4 미니바 빠른 메뉴를 구현했다. 구현 단계의 Release 빌드와 214개 검사, 후속 포커스 수정의 8개 검사가 통과했다. [실제 macOS QA](validation/2026-10-20-companion-p1-macos.md)와 [포커스 수정·재검증](validation/2026-10-21-favorite-focus.md)까지 완료해 관련 변경을 로컬 커밋으로 정리했다. P1 구현 단계에는 버전 `1.2.1`의 미푸시·미배포 상태였고, 현재는 v1.3.0에 포함해 배포했다. Windows·잠자기·장시간 사용은 미검증이다.
 
@@ -19,7 +19,7 @@ v1.3.0: [릴리스 노트](releases/v1.3.0.md) · [배포 검증](validation/202
 | [MVP 범위](mvp.md) | 현재 기능·제외 범위와 이전 데이터 호환 |
 | [설정·타이머](settings-ui.md), [말풍선·효과음](stretch-notifications.md) | 설정·홈 시간 자동 저장·대사·불투명도·자동 배치 |
 | [펫 관리](pet-packs.md), [GLB 펫](glb-pets.md) | 통합 편집·설치·동작 설정·입력 제한 |
-| [계정](account-screen.md), [이용 코드](access-codes.md) | OS 보안 저장·로그인 복원·구매/무료 권한 |
+| [계정](account-screen.md), [이용 코드](access-codes.md) | v1.4.0에서 제거한 로그인·이용 코드의 이전 기록 |
 | [설치·업데이트](cross-platform.md), [공개 릴리스 노트](releases/v1.2.1.md) | 실제 배포 파일·아키텍처·서명·업데이트 방법 |
 | [검증 안내](verification.md), [배포 체크리스트](release-checklist.md) | 기록된 검사·OS별 한계와 새 설치본 검사 절차 |
 | [개발 계획](development-plan.md) | 구현된 MVP, 현재 승인된 후속 작업, 과거 계획·검증의 구분 |
@@ -27,6 +27,7 @@ v1.3.0: [릴리스 노트](releases/v1.3.0.md) · [배포 검증](validation/202
 | [동료 펫 P1 구현·검증](validation/2026-10-20-companion-p1.md) | S1~S4 완료, 최종 집중 214개·Release 빌드, 화면 증거와 실제 OS 미검증 범위 |
 | [P1 실제 macOS QA](validation/2026-10-20-companion-p1-macos.md) | 격리 앱의 클릭·키보드·초안·네 모서리 확인과 발견한 포커스 결함 |
 | [즐겨찾기 포커스 수정](validation/2026-10-21-favorite-focus.md) | 카드 유지·제거·빈 목록 포커스, 자동 8개·실제 macOS 재검증, 로그 격리 보완 |
+| [무료 전환](validation/2026-12-02-free-transition.md) | 구매·이용 코드에 이어 로그인까지 제거, 운영 변경 미수행 |
 | [smoke 펫 라이브러리 경유](validation/2026-10-21-smoke-pet-library.md) | 라이브러리 → 빌더 이동으로 smoke 진단 복구, macOS 실제 실행 2회 통과, 테스트 1,199개(구매 제한 테스트 1개 수정 후 재실행)·Release 빌드 경고 0개 |
 | [문서 최신화 결과](validation/2026-10-08-docs-refresh.md) | 코드 대조·링크 복구·보존 범위 |
 
@@ -37,6 +38,9 @@ v1.3.0: [릴리스 노트](releases/v1.3.0.md) · [배포 검증](validation/202
 
 | 문서 | 역할 |
 |---|---|
+| [펫 모서리 배치·타이머 바 고정](validation/2026-10-26-pet-edges-timer-anchor.md) | 몸 기준 배치로 가장자리·모서리 튕김 제거, 가장자리로 민 놓기는 던지기 아님, 타이머 바를 기본 동작 몸에 고정, 1,275개 통과와 실제 macOS 확인 범위 |
+| [배경 지우기 스포이드](validation/2026-10-25-background-eyedropper.md) | 미리보기 원본 프레임에서 배경색 직접 선택, Esc·재누름 취소, 1,272개 통과와 실제 macOS 확인 범위 |
+| [Dock 표시·즉시 종료·펫 편집 이탈](validation/2026-10-23-dock-quit-pet-leave.md) | 설정 창이 열린 동안만 Dock 표시, 확인 없는 종료, 펫 관리 이탈 시 저장 확인·변경 없으면 목록 복귀, CPU 첫 값 1초, Windows 빌드 로그인 복귀 페이지 스타일 차단 수정, 실제 macOS smoke 통과와 미관찰 범위 |
 | [던지기·배경 지우기·행동별 여러 파일](validation/2026-10-21-pet-throw-media.md) | `codex/pet-throw-media`의 세 기능, 1,236개 검사·기존 실패 1건 수정, 진단 수정 병합 후 macOS smoke 통과, 타이머 바 빠른 메뉴 제거·CPU·메모리 게이지와 미관찰 범위 |
 | [Lemon 스토어 직접 구매 → 권한 연결](validation/2026-10-20-lemon-store-purchase.md) | 구매자 이메일의 확인된 Google 계정에 연결, 52개 검사·운영 상품 모의, 운영 마이그레이션·웹훅 v22 적용과 사후 확인 |
 | [Lemon 결제 → 앱 권한 확인](validation/2026-10-20-lemon-entitlement-check.md) | 실제 결제 없이 운영 함수·DB 일치, USD 세 가지 세금 방식의 권한 반영, 스토어 직접 구매 시 권한 미부여 위험 |
@@ -111,7 +115,7 @@ v1.3.0: [릴리스 노트](releases/v1.3.0.md) · [배포 검증](validation/202
 | [판매 시작 안내](releases/beta-v1.0.0-launch.md) | Live 상품·Secret·서버 전환, 실결제 검증과 macOS 서명·공증 순서 |
 | [Beta v1.0.0 검증](validation/2026-09-30-beta-v1.0.0.md) | 구매 잠금·결제 서버·패키지 검사와 판매 시작 전 남은 조건 |
 | [Beta v1.0.0 릴리스 노트](releases/v1.0.0-beta.md) | 판매용 구매 잠금, 현재 기능, 설치·업데이트와 운영 미연결 경계 |
-| [A안 계정 화면 편집](account-screen.md) | 최초 로그인·구매 화면의 JSON·XAML·테마 편집 위치와 현재 연결 범위 |
+| [A안 계정 화면 편집](account-screen.md) | v1.4.0에서 제거한 최초 로그인 화면의 이전 기록 |
 | [로그인 유지 검증](validation/2026-10-01-session-persistence.md) | OS 보안 저장, 재실행 복원·토큰 갱신, 로그아웃 삭제와 실기 검증 한계 |
 | [재실행 로그인 화면 수정](validation/2026-10-07-login-startup.md) | 세션 복원 후 화면 표시, 정상 재실행의 계정 창 열림 0회, 복원 취소·로그아웃 경합 검사 |
 | [설정 이동·계정 로그아웃 검증](validation/2026-09-30-settings-account.md) | 미저장 변경 확인, Google 이메일 표시, 메모리 세션·로그아웃과 검증 한계 |
@@ -131,7 +135,7 @@ v1.3.0: [릴리스 노트](releases/v1.3.0.md) · [배포 검증](validation/202
 | [강아지·고슴도치·펭귄 검증](validation/2026-09-22-companion-trio.md) | 세 팩 추가, 자산·패키징·재생 검사와 검증 한계 |
 | [동일 콘셉트 펫 생성·적용 가이드](pet-generation-guide.md) | 손그림풍 스타일, 참조 원본·프롬프트 재사용, 시트 정렬·10개 행동, 번들 적용과 잔상 검수 |
 | [보리·Mochi 확장 행동 검증](validation/2026-09-22-original-companions.md) | 상태·포인터·이동 경계 검사, 실제 시간 재생과 검증 한계 |
-| [방향 및 BM 초안](business-model.md) | 포지셔닝, 무료 다운로드·US$2.99 일회성 구매·체험 제외 |
+| [방향 및 BM 초안](business-model.md) | 포지셔닝과 전환 전 US$2.99 일회성 구매 기록, 2026-12-02 무료 전환 결정 |
 | [제품 방향](product-direction.md) | 초기 고객, 경쟁 판단, 단일 유료 앱·계정과 로컬 데이터 경계 |
 | [UI 한글화](localization.md) | 한국어 적용 범위, 표시 용어, 기존 데이터 보존과 검증 한계 |
 | [UI 한글화 검증](validation/2026-09-14-korean-ui.md) | 127개 테스트, macOS 게시 앱 진단과 한글 화면 캡처 |

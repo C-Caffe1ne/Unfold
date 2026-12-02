@@ -3,29 +3,24 @@
 Unfold is a C#/.NET 10 and Avalonia stretch reminder with desktop pets. Published
 packages include .NET. Swift, Xcode, and the Piskel web runtime are not required.
 
-This document describes **v1.3.0** (`1.3.0`, tag `v1.3.0`), the stable release.
-It adds a searchable pet library, favorites, per-pet sizes, drag-and-throw interactions,
-media cleanup, multi-file actions and animated WebP/APNG plus common video imports.
+This document describes **v1.4.0** (`1.4.0`, tag `v1.4.0`), the stable release.
+Unfold is free from this release and starts without an account or sign-in. It also adds an
+eyedropper for background removal and keeps pets inside the screen edges.
 It includes Mochi (cat), 보리 (rabbit), 강아지 (dog), 고슴도치 (hedgehog)
 and 펭귄 (penguin). Choose them from Home without installing separate packs.
 When `docs/releases/v<version>.md` exists, packaging includes it as `RELEASE-NOTES.md` in the Windows portable/installed
 `current` folder and inside `Unfold.app/Contents/Resources/` on macOS.
-Unfold requires Google sign-in and a verified Live purchase or valid free grant before
-starting the timer, desktop pet, or settings. After sign-in, testers can use the bottom-right
-code button to redeem their supplied access code; the server saves a free grant for that account.
-After the first sign-in in this build, the refresh credential is kept in the OS credential
-store. Restart restores the session and verifies server access without another Google
-sign-in or code entry. Logout deletes the stored credential. Network failure preserves it
-for retry but does not grant offline access.
+The timer, desktop pet and settings start right away with no account, sign-in, purchase
+or access code, and the app needs no network connection to run.
 Windows code signing is pending. Public Mac distribution uses Developer ID signing and
-Apple notarization. See the [release notes](releases/v1.3.0.md)
-and [release verification](validation/2026-10-22-v1.3.0-release.md).
+Apple notarization. See the [release notes](releases/v1.4.0.md)
+and [release verification](validation/2026-12-02-v1.4.0-release.md).
 The release verification records the checks completed for this source and their target-OS limits.
 Beta v1.0.3 and later managed installations can check for updates from the tray/menu bar;
 Beta v1.1.1 and later also provide **설정 → 앱 정보 → 업데이트 확인**.
 Beta v1.1.2 shows a modal with release notes once per launch when a newer version is
-available, after account restoration. Background launches defer the notice until the
-account or Settings window opens. Download and restart require the user's action.
+available, after startup. Background launches defer the notice until the Settings window
+opens. Download and restart require the user's action.
 v1.0.2 and earlier require a one-time manual installation of a newer release.
 `Unfold --version` prints the release identity without opening the app or creating a user profile.
 
@@ -74,7 +69,7 @@ and `UNFOLD_NOTARY_PROFILE` to select a local notarytool keychain profile. The b
 script signs all nested native files, submits the app and staples its ticket, then
 creates, notarizes and staples the DMG. Rejection stops packaging. Credentials are
 never stored in the repository. `UNFOLD_NOTARY_LOG_DIR` selects the diagnostic log folder.
-Use the `-notarized-installer.zip` Mac assets for the signed v1.3.0 distribution;
+Use the `-notarized-installer.zip` Mac assets for the signed v1.4.0 distribution;
 the earlier Mac installer ZIPs remain available as historical ad-hoc builds.
 
 ## Visible controls
@@ -82,6 +77,7 @@ the earlier Mac installer ZIPs remain available as historical ad-hoc builds.
 - Tray/menu bar: countdown and current state, 설정, 펫 숨기기/펫 표시,
   시작/일시정지/계속, 타이머 정지, Unfold 종료.
 - Pet right-click menu: 설정, 펫 숨기기.
+- macOS Dock: Unfold appears in the Dock only while the settings window is open and leaves it when the window closes; the menu bar item stays.
 - Settings: the timer home contains stretch interval and break duration; a separate settings tab contains idle time, snooze time, stretch/completion sounds, bubble opacity and five dialogue strings; character selection, pet visibility,
   launch at login, **Review & export**, **펫 관리**, today's confirmed breaks, and timer controls.
 - Pet speech reminder: **n분 뒤에**, **휴식 시작**, and **완료**. The bubble remains visible while its reminder state is active.
