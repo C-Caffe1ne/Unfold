@@ -76,10 +76,6 @@ public class LocalizationTests
             .Select(match => match.Groups[1].Success ? Regex.Unescape(match.Groups[1].Value) : match.Groups[2].Value + "|" + Regex.Unescape(match.Groups[3].Value))
             .Where(key => Hangul.IsMatch(key)).ToHashSet();
         // Text that reaches the screen from data instead of a call site.
-        using (var account = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "Assets", "Account", "entry-screen.json"))))
-        {
-            keys.UnionWith(account.RootElement.GetProperty("copy").EnumerateObject().Select(item => item.Value.GetString()!));
-        }
         foreach (var manifest in Directory.EnumerateFiles(Path.Combine(root, "Assets", "Characters"), "character.json", SearchOption.AllDirectories))
             using (var pet = JsonDocument.Parse(File.ReadAllText(manifest))) keys.Add(pet.RootElement.GetProperty("name").GetString()!);
         keys.UnionWith([AppSettings.DefaultAdvanceDialogue, AppSettings.DefaultInvitationDialogue, AppSettings.DefaultRestingDialogue,
@@ -184,11 +180,9 @@ public class LocalizationTests
             Environment.SetEnvironmentVariable("UNFOLD_DATA_DIR", temp.Path);
             new AppSettings { ShowPet = false, InvitationDialogue = "물 한 잔 마셔요" }.Save(Path.Combine(temp.Path, "settings.json"));
             using var lifetime = new ClassicDesktopStyleApplicationLifetime();
-            using var runtime = new AppRuntime(lifetime)
-                { AccountServiceFactory = () => new FakeAccountService
-                    { RestoreSession = _ => Task.FromResult<AccountSession?>(FakeAccountService.Session) } };
+            using var runtime = new AppRuntime(lifetime);
             await runtime.Start(false);
-            await Until(() => runtime.AccessAllowed && lifetime.MainWindow is { IsVisible: true });
+            await Until(() => lifetime.MainWindow is { IsVisible: true });
             var korean = (SettingsWindow)lifetime.MainWindow!;
             Press(korean, "SettingsNavSettings");
             Find<ComboBox>(korean, "SettingsLanguage").SelectedIndex = 1;
@@ -213,35 +207,6 @@ public class LocalizationTests
             Assert.Equal("主页", Find<TextBlock>(chinese, "SettingsNavTimerLabel").Text);
             Assert.Equal(DesignSystem.TextFont(AppLanguage.ChineseSimplified).Name, Find<TextBlock>(chinese, "SettingsNavTimerLabel").FontFamily.Name);
             Assert.Equal("企鹅", runtime.Characters.Single(pet => pet.Manifest.Id == "penguin").DisplayName);
-        }
-        finally { Environment.SetEnvironmentVariable("UNFOLD_DATA_DIR", previous); UseKorean(); }
-    }
-
-    [AvaloniaFact]
-    public async Task TheFirstScreenChangesLanguageBeforeSignIn()
-    {
-        using var temp = new TempDirectory();
-        var previous = Environment.GetEnvironmentVariable("UNFOLD_DATA_DIR");
-        try
-        {
-            Environment.SetEnvironmentVariable("UNFOLD_DATA_DIR", temp.Path);
-            using var lifetime = new ClassicDesktopStyleApplicationLifetime();
-            using var runtime = new AppRuntime(lifetime) { AccountServiceFactory = () => new FakeAccountService { CanSignIn = false } };
-            await runtime.Start(false);
-            await Until(() => runtime.ActiveAccount is { IsVisible: true });
-            var account = runtime.ActiveAccount!; var hiddenSettings = lifetime.MainWindow;
-            Assert.False(runtime.AccessAllowed);
-            Assert.Equal("로그인 연결을 확인해 주세요.", account.FindControl<TextBlock>("AccountStatus")!.Text);
-            var picker = account.FindControl<ComboBox>("AccountLanguage")!;
-            Assert.True(picker.IsVisible); Assert.Equal("한국어", picker.SelectedItem);
-            picker.SelectedIndex = 2;
-            await Until(() => account.FindControl<TextBlock>("AccountHeading")!.Text == "Unfoldへ\nようこそ。");
-            Assert.Equal(AppLanguage.Japanese, L.Current); Assert.False(runtime.AccessAllowed);
-            Assert.Equal("ログインの接続を確認してください。", account.FindControl<TextBlock>("AccountStatus")!.Text);
-            Assert.Equal("日本語", picker.SelectedItem);
-            Assert.Equal(AppLanguage.Japanese, AppSettings.Load(Path.Combine(temp.Path, "settings.json")).Language);
-            Assert.NotSame(hiddenSettings, lifetime.MainWindow); Assert.False(lifetime.MainWindow!.IsVisible);
-            Assert.Equal("Unfold・休憩のお知らせ・" + AppRelease.DisplayVersion, lifetime.MainWindow.Title);
         }
         finally { Environment.SetEnvironmentVariable("UNFOLD_DATA_DIR", previous); UseKorean(); }
     }

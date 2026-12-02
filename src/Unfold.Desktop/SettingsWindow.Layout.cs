@@ -26,9 +26,6 @@ public sealed partial class SettingsWindow
     private BreakReviewView? reviewPage;
     private PetManagementView? petPage;
     private string selectedPage = "dashboard";
-    private TextBlock? accountEmail;
-    private Image? accountGoogleIcon;
-    private Button? accountSignOut;
 
     private Control BuildDashboard()
     {
@@ -260,7 +257,7 @@ public sealed partial class SettingsWindow
 
     private Control BuildPreferencesPage()
     {
-        preferencesSections = Ui.Column(BuildNotificationSettingsCard(), BuildTimerSettingsCard(), BuildAppBehaviorCard(), BuildAppInfoCard(), BuildAccountCard(), BuildDebugSettingsCard());
+        preferencesSections = Ui.Column(BuildNotificationSettingsCard(), BuildTimerSettingsCard(), BuildAppBehaviorCard(), BuildAppInfoCard(), BuildDebugSettingsCard());
         preferencesSections.Name = "SettingsPreferencesSections"; preferencesSections.Spacing = Inset;
         var body = Ui.CenteredBody(preferencesSections, SettingsContentWidth, "SettingsPreferencesBody");
         var scroll = Ui.PageBodyScroll(body); scroll.Name = "SettingsPreferencesScroll";
@@ -291,36 +288,6 @@ public sealed partial class SettingsWindow
         row.Children.Add(version); Grid.SetColumn(update, 2); row.Children.Add(update);
         var body = Ui.Column(SettingsHeading(L.T("앱 정보")), row); body.Spacing = Inset; body.Margin = new(Inset);
         return Card("SettingsAppInfoCard", body, Surface, new(28));
-    }
-
-    private Border BuildAccountCard()
-    {
-        var copy = runtime.AccountContent.Copy;
-        accountSignOut = Ui.Danger(Ui.Quiet(Ui.Action(copy.SignOutButton)));
-        accountSignOut.Click += async (_, _) => { await runtime.SignOut(); RefreshAccount(); };
-        accountSignOut.Name = "SignOutAccount"; accountSignOut.Width = SettingsActionWidth; accountSignOut.Height = SettingsControlHeight;
-        accountEmail = SettingsLabel(""); accountEmail.Name = "SettingsAccountEmail";
-        accountEmail.TextWrapping = TextWrapping.NoWrap; accountEmail.TextTrimming = TextTrimming.CharacterEllipsis;
-        accountGoogleIcon = new Image { Name = "SettingsAccountGoogleIcon", Width = 24, Height = 24, Stretch = Stretch.Uniform,
-            Source = new SvgImage { Source = SvgSource.Load("avares://Unfold/Assets/Icons/Google/google.svg", null) } };
-        var identity = new Grid { Name = "SettingsAccountIdentity", ColumnDefinitions = new("Auto,10,*"), VerticalAlignment = VerticalAlignment.Center };
-        identity.Children.Add(accountGoogleIcon); Grid.SetColumn(accountEmail, 2); identity.Children.Add(accountEmail);
-        var body = new Grid { ColumnDefinitions = new("*,16,Auto"), RowDefinitions = new("Auto,16,Auto"), Margin = new(Inset) };
-        var heading = SettingsHeading(copy.AccountSection); body.Children.Add(heading); Grid.SetColumnSpan(heading, 3);
-        Grid.SetRow(identity, 2); body.Children.Add(identity);
-        Grid.SetRow(accountSignOut, 2); Grid.SetColumn(accountSignOut, 2); body.Children.Add(accountSignOut);
-        RefreshAccount();
-        return Card("SettingsAccountCard", body, Surface, new(28));
-    }
-
-    private void RefreshAccount()
-    {
-        if (accountEmail is null || accountSignOut is null || accountGoogleIcon is null) return;
-        var session = runtime.AccountSession;
-        accountEmail.Text = session is null ? runtime.AccountContent.Copy.SignedOutLabel : session.Email ?? runtime.AccountContent.Copy.SignedInLabel;
-        ToolTip.SetTip(accountEmail, accountEmail.Text);
-        accountGoogleIcon.IsVisible = session is not null;
-        accountSignOut.IsEnabled = !runtime.AccountSignOutPending;
     }
 
     private void ShowPage(string key, Control page)

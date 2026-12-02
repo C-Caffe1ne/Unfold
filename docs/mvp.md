@@ -15,8 +15,7 @@ Recheck all worktrees and the latest deployment before implementation;
 `release/mvp` is an older source.
 The application uses C#/.NET 10 and Avalonia. [Product direction](product-direction.md)
 and [development plan](development-plan.md) describe the paid-value hypotheses.
-The free app keeps only Google sign-in in the desktop source; its production
-verification is separate from the local break and pet diagnostics.
+From v1.4.0 the app is free and has no account, sign-in or purchase code.
 
 The approved [companion P1 plan](plans/2026-10-20-companion-p1.md) is implemented:
 per-pet size/favorites, the local thumbnail library, optional CPU/memory hover
@@ -83,16 +82,11 @@ scheduled profile switching, meeting/full-screen detection, clinical exercise
 library, cloud sync, AI chat, achievements, XP, in-app shop, multiplayer, or
 coding-agent integration. Weekly review/export remains available; historical routine/profile labels remain available in stored records and CSV. [Compatibility and review guide](personalization.md)
 
-The commercial plan is free download, Google sign-in, then one-time payment of US$2.99,
-with **no free trial**. Supabase manages accounts and purchase entitlements.
-The desktop source connects account UI, Google browser sign-in, secure session storage,
-checkout requests and entitlement checks. Normal startup enables the purchase gate;
-internal diagnostic mode bypasses it explicitly. Saved OS credentials restore the session
-and access before showing an account window; logout deletes those credentials.
-The presence of these paths is not
-proof of a completed real OAuth/payment transaction or offline purchase recovery.
-Those production checks remain separate release gates. Completion history, settings and pet files remain local. See the
-[paid launch plan](plans/2026-09-27-paid-launch.md) for staged acceptance criteria.
+Until v1.3.0 the plan was a free download, Google sign-in, then a one-time payment of US$2.99.
+From v1.4.0 (2026-12-02) Unfold is free: the account window, Google sign-in, secure session
+storage, checkout and entitlement checks are removed, and the app starts directly.
+Completion history, settings and pet files remain local. The earlier
+[paid launch plan](plans/2026-09-27-paid-launch.md) is kept as history.
 
 The C# pixel editor, drawing canvas and editor session have been removed.
 The legacy pixel model, Piskel codec and source editing operations have been removed.

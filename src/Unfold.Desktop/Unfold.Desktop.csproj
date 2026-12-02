@@ -26,26 +26,10 @@
     <AvaloniaResource Include="../../Assets/Fonts/NoonnuBasicGothicRegular.otf" Link="Assets/Fonts/NoonnuBasicGothicRegular.otf" />
     <AvaloniaResource Include="../../Assets/Icons/Navigation/*.svg" Link="Assets/Icons/Navigation/%(Filename)%(Extension)" />
     <AvaloniaResource Include="../../Assets/Icons/Directions/*.svg" Link="Assets/Icons/Directions/%(Filename)%(Extension)" />
-    <AvaloniaResource Include="../../Assets/Icons/Google/*.svg" Link="Assets/Icons/Google/%(Filename)%(Extension)" />
     <AvaloniaResource Include="../../Assets/Icons/Playback/*.svg" Link="Assets/Icons/Playback/%(Filename)%(Extension)" />
     <AvaloniaResource Include="../../Assets/Icons/Sound/*.svg" Link="Assets/Icons/Sound/%(Filename)%(Extension)" />
     <AvaloniaResource Include="../../Art/Brand/unfold-lilac-v1/desktop/unfold.ico" Link="Assets/Icons/Brand/unfold.ico" />
     <AvaloniaResource Include="../../Art/Brand/unfold-lilac-v1/png/app-icon/unfold-64.png" Link="Assets/Icons/Brand/unfold-64.png" />
-    <AvaloniaResource Include="../../Art/Brand/unfold-lilac-v1/png/logo/logo-lilac-640.png" Link="Assets/Icons/Brand/logo-lilac-640.png" />
-    <AvaloniaResource Include="../../Art/Brand/unfold-lilac-v1/png/logo/logo-light-640.png" Link="Assets/Icons/Brand/logo-light-640.png" />
-    <EmbeddedResource Include="../../Assets/Account/entry-screen.json" LogicalName="Unfold.Account.entry-screen.json" />
-    <EmbeddedResource Include="../../Art/Brand/unfold-lilac-v1/png/logo/logo-lilac-640.png" LogicalName="Unfold.Account.BrowserReturn.logo.png" />
-    <EmbeddedResource Include="../../web/assets/pet-rest.png" LogicalName="Unfold.Account.BrowserReturn.companion.png" />
-    <Content Include="../../Assets/Account/*">
-      <Link>Assets/Account/%(Filename)%(Extension)</Link>
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
-    </Content>
-    <Content Include="../../web/assets/pet-rest.png">
-      <Link>Assets/Account/companion.png</Link>
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
-    </Content>
     <Content Include="../../.tools/media-lgpl/$(MediaRuntimeIdentifier)/*">
       <Link>Tools/%(Filename)%(Extension)</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>

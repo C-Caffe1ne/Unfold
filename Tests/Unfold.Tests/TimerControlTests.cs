@@ -328,26 +328,6 @@ public class TimerControlTests
         Assert.Equal(saved, File.ReadAllText(path)); Assert.Empty(scope.Window.OwnedWindows);
     }
 
-    [AvaloniaFact]
-    public async Task HomeTimingRemainsLockedWhenStoppedWithoutAccountAccess()
-    {
-        using var scope = new SettingsScope(); scope.Runtime.Stop();
-        await scope.Runtime.UpdateSettings(scope.Runtime.Settings with { ShowPet = false });
-        scope.Runtime.AccountServiceFactory = () => new FakeAccountService();
-        scope.Runtime.SetUpdateBackend(new UpdateTestBackend { CheckResult = null });
-        await scope.Runtime.Start(true);
-        Dispatcher.UIThread.RunJobs();
-        Assert.True(scope.Runtime.Clock.Stopped); Assert.False(scope.Runtime.AccessAllowed);
-        var path = Path.Combine(scope.Root, "settings.json"); var saved = File.ReadAllText(path);
-        var interval = TimingInput(scope.Window, "ReminderInterval");
-        var rest = TimingInput(scope.Window, "BreakDurationMinutes");
-        Assert.False(interval.IsEnabled); Assert.False(rest.IsEnabled);
-        interval.Value = 37; rest.Text = "4"; Dispatcher.UIThread.RunJobs();
-        Assert.Equal(60, interval.Value); Assert.Equal(1, rest.Value);
-        Assert.Equal("60", interval.Text); Assert.Equal("1", rest.Text);
-        Assert.Equal(saved, File.ReadAllText(path)); Assert.Empty(scope.Window.OwnedWindows);
-    }
-
     private static NumericUpDown TimingInput(Window window, string name) =>
         window.GetVisualDescendants().OfType<NumericUpDown>().Single(input => input.Name == name);
 

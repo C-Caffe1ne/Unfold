@@ -131,11 +131,6 @@ public static partial class L
         ["효과음은 30초 이하 · 5 MiB 이하의 PCM WAV(8/16비트, 모노/스테레오) 파일을 선택해 주세요."] = new("Choose a PCM WAV sound (8/16-bit, mono/stereo) of 30 seconds or less and 5 MiB or less.", "効果音は30秒以下・5 MiB以下のPCM WAV（8/16ビット、モノラル/ステレオ）ファイルを選択してください。", "请选择 30 秒以内、5 MiB 以下的 PCM WAV（8/16 位，单声道/立体声）音效文件。"),
         // AccountScreenContent
         ["확인"] = new("OK", "OK", "确定"),
-        ["로그아웃"] = new("Sign out", "ログアウト", "退出登录"),
-        ["로그인되지 않음"] = new("Not signed in", "ログインしていません", "未登录"),
-        ["앱에서 로그아웃했어요. 서버 세션 종료는 확인하지 못했어요."] = new("Signed out of the app. Couldn't confirm the server session ended.", "アプリからログアウトしました。サーバーのセッション終了は確認できませんでした。", "已从应用退出登录。无法确认服务器会话已结束。"),
-        ["로그인 정보를 확인하지 못했어요. 다시 시도해 주세요."] = new("Couldn't verify your sign-in. Please try again.", "ログイン情報を確認できませんでした。もう一度お試しください。", "无法确认登录信息。请重试。"),
-        ["로그인 정보를 안전하게 저장하거나 삭제하지 못했어요. OS 보안 저장소 접근을 확인해 주세요."] = new("Couldn't securely save or delete your sign-in. Check access to the system's secure storage.", "ログイン情報を安全に保存または削除できませんでした。OSのセキュリティ保管場所へのアクセスを確認してください。", "无法安全地保存或删除登录信息。请检查系统安全存储的访问权限。"),
         // AnimatedCountdown
         ["남은 시간 {0}"] = new("Time left {0}", "残り時間 {0}", "剩余时间 {0}"),
         // AppRuntime.Updates
@@ -154,8 +149,6 @@ public static partial class L
         ["일시정지"] = new("Pause", "一時停止", "暂停"),
         ["자리 비움"] = new("Away", "離席中", "离开"),
         ["진행 중"] = new("Running", "進行中", "进行中"),
-        ["로그인 필요"] = new("Sign-in needed", "ログインが必要です", "需要登录"),
-        ["Unfold · 로그인 필요"] = new("Unfold · Sign-in needed", "Unfold・ログインが必要です", "Unfold · 需要登录"),
         ["시작"] = new("Start", "開始", "开始"),
         ["계속"] = new("Resume", "再開", "继续"),
         ["펫 숨기기"] = new("Hide pet", "ペットを隠す", "隐藏宠物"),
@@ -508,20 +501,6 @@ public static partial class L
         ["함께 쉬어 가요"] = new("Let's take a break together", "一緒にひと休みしましょう", "一起休息一下吧"),
         ["조금 더 쉬어도 좋아요"] = new("It's okay to rest a bit longer", "もう少し休んでも大丈夫です", "再多休息一会儿也没关系"),
         ["스트레칭을 마쳤어요!"] = new("Stretch complete!", "ストレッチ完了！", "伸展完成！"),
-        // Account screen
-        ["로그인 · 회원가입"] = new("Sign in · Sign up", "ログイン・会員登録", "登录 · 注册"),
-        ["Unfold에 오신 걸\n환영해요."] = new("Welcome to\nUnfold.", "Unfoldへ\nようこそ。", "欢迎来到\nUnfold。"),
-        ["Google로 계속하기"] = new("Continue with Google", "Googleで続ける", "使用 Google 继续"),
-        ["다시 확인"] = new("Check again", "再確認", "重新确认"),
-        ["로그인 중"] = new("Signing in", "ログイン中", "正在登录"),
-        ["브라우저에서 로그인해 주세요."] = new("Please sign in in your browser.", "ブラウザでログインしてください。", "请在浏览器中登录。"),
-        ["Unfold로 돌아가 주세요. 이 창은 닫아도 됩니다."] = new("Please return to Unfold. You can close this window.", "Unfoldに戻ってください。このウィンドウは閉じてもかまいません。", "请返回 Unfold。可以关闭此窗口。"),
-        ["Unfold로 돌아가 주세요.\n이 창은 닫아도 됩니다."] = new("Please return to Unfold.\nYou can close this window.", "Unfoldに戻ってください。\nこのウィンドウは閉じてもかまいません。", "请返回 Unfold。\n可以关闭此窗口。"),
-        ["로그인을 완료하지 못했어요. 다시 시도해 주세요."] = new("Couldn't complete sign-in. Please try again.", "ログインを完了できませんでした。もう一度お試しください。", "无法完成登录。请重试。"),
-        ["로그인을 취소했어요."] = new("Sign-in was canceled.", "ログインをキャンセルしました。", "已取消登录。"),
-        ["로그인 연결을 확인해 주세요."] = new("Please check the sign-in connection.", "ログインの接続を確認してください。", "请检查登录连接。"),
-        ["Google 계정"] = new("Google account", "Googleアカウント", "Google 账号"),
-        ["계정"] = new("Account", "アカウント", "账号"),
         // Context and data
         ["section|확인"] = new("Confirm", "確認", "确认"),
         ["{0} {1:00}:{2:00}"] = new("{1}:{2:00} {0}", "{0}{1}:{2:00}", "{0}{1}:{2:00}"),

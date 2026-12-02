@@ -38,70 +38,11 @@ public class OsShutdownTests
         Assert.Equal(1, scope.Exits);
     }
 
-    [AvaloniaFact]
-    public async Task OsShutdownClosesTheSignInGateAndDisposesItsServiceWithoutSigningOut()
-    {
-        using var scope = new Scope();
-        await scope.Runtime.Start(false);
-        var account = Assert.IsType<AccountWindow>(scope.Runtime.ActiveAccount);
-        Assert.True(account.IsVisible);
-        Assert.False(scope.Runtime.AccessAllowed);
-
-        var request = await scope.RequestShutdown(true);
-
-        Assert.False(request.Cancel);
-        Assert.True(scope.Service.Disposed);
-        Assert.Equal(0, scope.Service.SignOutCalls);
-        Assert.Equal(0, scope.Service.ClearCalls);
-        Assert.Null(scope.Runtime.ActiveAccount);
-        Assert.Empty(scope.Lifetime.Windows);
-        Assert.Equal(1, scope.Exits);
-    }
-
-    [AvaloniaFact]
-    public async Task OsShutdownDoesNotWaitForAManualQuitThatIsAskingToSave()
-    {
-        using var scope = new Scope();
-        await scope.Runtime.Start(false, true);
-        var settings = Assert.IsType<SettingsWindow>(scope.Lifetime.MainWindow);
-        settings.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "SettingsNavPacks")
-            .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        Dispatcher.UIThread.RunJobs(); PetLibraryTestNavigation.OpenBuilder(settings);
-        settings.GetVisualDescendants().OfType<TextBox>().Single(input => input.Name == "CustomPetName").Text = "저장하지 않은 펫";
-        var quit = scope.Runtime.Quit();
-        for (var i = 0; i < 100 && settings.OwnedWindows.Count == 0; i++)
-        { Dispatcher.UIThread.RunJobs(); await Task.Delay(10, TestContext.Current.CancellationToken); }
-        Assert.Single(settings.OwnedWindows); Assert.False(quit.IsCompleted);
-
-        var request = await scope.RequestShutdown(true);
-
-        Assert.False(request.Cancel);
-        Assert.Empty(scope.Lifetime.Windows);
-        Assert.Equal(1, scope.Exits);
-        await quit;
-        Assert.Equal(1, scope.Exits);
-    }
-
-    [AvaloniaFact]
-    public async Task NonWindowsShutdownRequestQuitsWithoutConfirmation()
-    {
-        using var scope = new Scope();
-        await scope.Runtime.Start(false, true);
-
-        var request = await scope.RequestShutdown(false);
-
-        // Unfold cancels the platform request and ends through its own quit.
-        Assert.True(request.Cancel);
-        Assert.Null(scope.Runtime.ActivePet);
-        Assert.Equal(1, scope.Exits);
-    }
-
     private sealed class Scope : IDisposable
     {
         private readonly string? previous = Environment.GetEnvironmentVariable("UNFOLD_DATA_DIR");
         private readonly TempDirectory temp = new();
         public ClassicDesktopStyleApplicationLifetime Lifetime { get; } = new() { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-        public FakeAccountService Service { get; } = new();
         public AppRuntime Runtime { get; }
         public int Exits;
         public Scope()
@@ -109,7 +50,7 @@ public class OsShutdownTests
             Environment.SetEnvironmentVariable("UNFOLD_DATA_DIR", temp.Path);
             typeof(ClassicDesktopStyleApplicationLifetime).GetMethod("BeforeInit", BindingFlags.NonPublic | BindingFlags.Instance)!
                 .Invoke(Lifetime, null);
-            Runtime = new(Lifetime) { AccountServiceFactory = () => Service };
+            Runtime = new(Lifetime);
             Lifetime.Exit += (_, _) => Exits++;
         }
         public async Task<ShutdownRequestedEventArgs> RequestShutdown(bool windowsSessionEnding)

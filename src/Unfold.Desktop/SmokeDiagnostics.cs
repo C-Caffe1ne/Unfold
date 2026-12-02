@@ -31,7 +31,6 @@ internal static partial class SmokeDiagnostics
             Capture(desktop.MainWindow!, Path.Combine(directory, "settings.png"));
             Capture(runtime.ActivePet, Path.Combine(directory, "pet.png"));
             var settings = desktop.MainWindow!;
-            var accountScreen = await VerifyAccountScreen(runtime, desktop, directory);
             var settingsLayout = await VerifySettingsLayout(settings, directory);
             await VerifyResponsiveLayout(settings, directory);
             var settingsChrome = await VerifyNativeWindowLifecycle(runtime, settings, directory);
@@ -261,7 +260,7 @@ internal static partial class SmokeDiagnostics
                 petPackInstallUpdateRepairVerified = true, simulatedPackPicker = true, settingsLayout, weeklyReview, reviewLayout, themes,
                 customPetGifAuthoringVerified = true, timerPetPreviewRestored = true, packImportPreviewRemoved = true,
                 currentSettingsPreservedDuringMigration = true, pngPetSaveAndReloadVerified = true,
-                sharedDesignDialogsVerified = true, pinnedPageActionsVerified = true, accountScreen,
+                sharedDesignDialogsVerified = true, pinnedPageActionsVerified = true,
                 responsiveMinimum = new { width = 640, height = 560, verified = true },
                 idleSeconds = PlatformServices.IdleTime().TotalSeconds, os = Environment.OSVersion.ToString(), framework = Environment.Version.ToString() };
             AtomicFile.Write(Path.Combine(directory, "smoke.json"), JsonSerializer.SerializeToUtf8Bytes(report, CharacterLibrary.JsonOptions));
@@ -272,40 +271,6 @@ internal static partial class SmokeDiagnostics
             AtomicFile.Write(Path.Combine(directory, "smoke.json"), JsonSerializer.SerializeToUtf8Bytes(new { success = false, error = error.ToString() }, CharacterLibrary.JsonOptions));
             AppPaths.Log(error); runtime.Dispose(); desktop.Shutdown(1);
         }
-    }
-    private static async Task<object> VerifyAccountScreen(AppRuntime runtime, IClassicDesktopStyleApplicationLifetime desktop, string directory)
-    {
-        runtime.ShowAccount();
-        var window = desktop.Windows.OfType<AccountWindow>().Single();
-        runtime.ShowAccount();
-        if (desktop.Windows.OfType<AccountWindow>().Count() != 1) throw new InvalidOperationException("Duplicate account windows.");
-        await Task.Delay(100); window.UpdateLayout();
-        if (window.FindControl<TextBlock>("AccountHeading")!.Text != runtime.AccountContent.Copy.WelcomeTitle
-            || window.FindControl<Image>("AccountCompanion")!.Source is null)
-            throw new InvalidOperationException("Account presentation did not load its content/assets.");
-        Capture(window, Path.Combine(directory, "account-login.png"));
-        window.MinWidth = 640; window.MinHeight = 560; window.Width = 640; window.Height = 560;
-        await Task.Delay(100); window.UpdateLayout();
-        var scroll = window.FindControl<ScrollViewer>("AccountFormScroll")!;
-        if (scroll.Extent.Width > scroll.Viewport.Width + 1) throw new InvalidOperationException("Account form overflows horizontally.");
-        var quit = window.FindControl<Button>("AccountQuit")!;
-        if (!quit.Classes.Contains("danger") || quit.Foreground is not Avalonia.Media.ISolidColorBrush quitColor || quitColor.Color != DesignSystem.Error.Color)
-            throw new InvalidOperationException("Account quit action lost its danger color.");
-        var quitOrigin = quit.TranslatePoint(default, window);
-        if (!quit.IsVisible || quitOrigin is null || quit.Bounds.Width <= 0 || quit.Bounds.Height <= 0
-            || quitOrigin.Value.X < 0 || quitOrigin.Value.Y < 0
-            || quitOrigin.Value.X + quit.Bounds.Width > window.ClientSize.Width + 1
-            || quitOrigin.Value.Y + quit.Bounds.Height > window.ClientSize.Height + 1)
-            throw new InvalidOperationException("Account quit action is outside the minimum window.");
-        Capture(window, Path.Combine(directory, "account-login-minimum.png"));
-        var nativeChrome = VerifyNativeChrome(window);
-        window.Close();
-        if (window.IsVisible || desktop.MainWindow?.IsVisible != true ||
-            !AppRuntime.HasSeenCurrentAccountWelcome(Path.Combine(AppPaths.DataRoot, "account-welcome-seen")))
-            throw new InvalidOperationException("Diagnostic account dismissal did not persist.");
-        return new { contentLoaded = true, diagnosticDismissal = true, duplicatePrevented = true, noHorizontalOverflow = true, quitAvailable = true,
-            footerBypassRemoved = true, nativeChrome,
-            authenticationPerformed = false, paymentPerformed = false };
     }
     private static void VerifySpeechBubble(PetWindow window, string expectedTitle, double expectedHeight, params string[] forbiddenBodyText)
     {

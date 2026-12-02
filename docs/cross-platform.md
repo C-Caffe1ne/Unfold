@@ -4,17 +4,14 @@ Unfold is a C#/.NET 10 and Avalonia stretch reminder with desktop pets. Publishe
 packages include .NET. Swift, Xcode, and the Piskel web runtime are not required.
 
 This document describes **v1.4.0** (`1.4.0`, tag `v1.4.0`), the stable release.
-Unfold is free from this release: Google sign-in is the only step before use. It also adds an
+Unfold is free from this release and starts without an account or sign-in. It also adds an
 eyedropper for background removal and keeps pets inside the screen edges.
 It includes Mochi (cat), 보리 (rabbit), 강아지 (dog), 고슴도치 (hedgehog)
 and 펭귄 (penguin). Choose them from Home without installing separate packs.
 When `docs/releases/v<version>.md` exists, packaging includes it as `RELEASE-NOTES.md` in the Windows portable/installed
 `current` folder and inside `Unfold.app/Contents/Resources/` on macOS.
-Unfold requires Google sign-in before starting the timer, desktop pet, or settings.
-There is no purchase or access code. After the first sign-in, the refresh credential is kept
-in the OS credential store. Restart restores the session without another Google sign-in.
-Logout deletes the stored credential. Network failure preserves it for retry but does not
-start the app offline.
+The timer, desktop pet and settings start right away with no account, sign-in, purchase
+or access code, and the app needs no network connection to run.
 Windows code signing is pending. Public Mac distribution uses Developer ID signing and
 Apple notarization. See the [release notes](releases/v1.4.0.md)
 and [release verification](validation/2026-12-02-v1.4.0-release.md).
@@ -22,8 +19,8 @@ The release verification records the checks completed for this source and their 
 Beta v1.0.3 and later managed installations can check for updates from the tray/menu bar;
 Beta v1.1.1 and later also provide **설정 → 앱 정보 → 업데이트 확인**.
 Beta v1.1.2 shows a modal with release notes once per launch when a newer version is
-available, after account restoration. Background launches defer the notice until the
-account or Settings window opens. Download and restart require the user's action.
+available, after startup. Background launches defer the notice until the Settings window
+opens. Download and restart require the user's action.
 v1.0.2 and earlier require a one-time manual installation of a newer release.
 `Unfold --version` prints the release identity without opening the app or creating a user profile.
 

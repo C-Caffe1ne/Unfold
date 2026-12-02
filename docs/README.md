@@ -19,7 +19,7 @@ v1.4.0(무료 전환, 출시 준비): [릴리스 노트](releases/v1.4.0.md) · 
 | [MVP 범위](mvp.md) | 현재 기능·제외 범위와 이전 데이터 호환 |
 | [설정·타이머](settings-ui.md), [말풍선·효과음](stretch-notifications.md) | 설정·홈 시간 자동 저장·대사·불투명도·자동 배치 |
 | [펫 관리](pet-packs.md), [GLB 펫](glb-pets.md) | 통합 편집·설치·동작 설정·입력 제한 |
-| [계정](account-screen.md), [이용 코드](access-codes.md) | OS 보안 저장·로그인 복원. 이용 코드는 무료 전환 전 기록 |
+| [계정](account-screen.md), [이용 코드](access-codes.md) | v1.4.0에서 제거한 로그인·이용 코드의 이전 기록 |
 | [설치·업데이트](cross-platform.md), [공개 릴리스 노트](releases/v1.2.1.md) | 실제 배포 파일·아키텍처·서명·업데이트 방법 |
 | [검증 안내](verification.md), [배포 체크리스트](release-checklist.md) | 기록된 검사·OS별 한계와 새 설치본 검사 절차 |
 | [개발 계획](development-plan.md) | 구현된 MVP, 현재 승인된 후속 작업, 과거 계획·검증의 구분 |
@@ -27,7 +27,7 @@ v1.4.0(무료 전환, 출시 준비): [릴리스 노트](releases/v1.4.0.md) · 
 | [동료 펫 P1 구현·검증](validation/2026-10-20-companion-p1.md) | S1~S4 완료, 최종 집중 214개·Release 빌드, 화면 증거와 실제 OS 미검증 범위 |
 | [P1 실제 macOS QA](validation/2026-10-20-companion-p1-macos.md) | 격리 앱의 클릭·키보드·초안·네 모서리 확인과 발견한 포커스 결함 |
 | [즐겨찾기 포커스 수정](validation/2026-10-21-favorite-focus.md) | 카드 유지·제거·빈 목록 포커스, 자동 8개·실제 macOS 재검증, 로그 격리 보완 |
-| [무료 전환(로그인 유지)](validation/2026-12-02-free-transition.md) | 구매·이용 코드 제거, 앱 1,237·웹 76개 테스트 통과, 운영 변경 미수행 |
+| [무료 전환](validation/2026-12-02-free-transition.md) | 구매·이용 코드에 이어 로그인까지 제거, 운영 변경 미수행 |
 | [smoke 펫 라이브러리 경유](validation/2026-10-21-smoke-pet-library.md) | 라이브러리 → 빌더 이동으로 smoke 진단 복구, macOS 실제 실행 2회 통과, 테스트 1,199개(구매 제한 테스트 1개 수정 후 재실행)·Release 빌드 경고 0개 |
 | [문서 최신화 결과](validation/2026-10-08-docs-refresh.md) | 코드 대조·링크 복구·보존 범위 |
 
@@ -115,7 +115,7 @@ v1.4.0(무료 전환, 출시 준비): [릴리스 노트](releases/v1.4.0.md) · 
 | [판매 시작 안내](releases/beta-v1.0.0-launch.md) | Live 상품·Secret·서버 전환, 실결제 검증과 macOS 서명·공증 순서 |
 | [Beta v1.0.0 검증](validation/2026-09-30-beta-v1.0.0.md) | 구매 잠금·결제 서버·패키지 검사와 판매 시작 전 남은 조건 |
 | [Beta v1.0.0 릴리스 노트](releases/v1.0.0-beta.md) | 판매용 구매 잠금, 현재 기능, 설치·업데이트와 운영 미연결 경계 |
-| [A안 계정 화면 편집](account-screen.md) | 최초 로그인 화면의 JSON·XAML·테마 편집 위치와 현재 연결 범위 |
+| [A안 계정 화면 편집](account-screen.md) | v1.4.0에서 제거한 최초 로그인 화면의 이전 기록 |
 | [로그인 유지 검증](validation/2026-10-01-session-persistence.md) | OS 보안 저장, 재실행 복원·토큰 갱신, 로그아웃 삭제와 실기 검증 한계 |
 | [재실행 로그인 화면 수정](validation/2026-10-07-login-startup.md) | 세션 복원 후 화면 표시, 정상 재실행의 계정 창 열림 0회, 복원 취소·로그아웃 경합 검사 |
 | [설정 이동·계정 로그아웃 검증](validation/2026-09-30-settings-account.md) | 미저장 변경 확인, Google 이메일 표시, 메모리 세션·로그아웃과 검증 한계 |

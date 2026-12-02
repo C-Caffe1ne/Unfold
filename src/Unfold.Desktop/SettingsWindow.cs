@@ -37,7 +37,7 @@ public sealed partial class SettingsWindow : Window, IDisposable
     private bool disposed;
     private bool updating;
     private bool savingHomeTiming, homeTimingSaveQueued, homeTimingDirty;
-    private bool CanEditHomeTiming => runtime.AccessAllowed && runtime.Clock.Stopped && runtime.ActiveReminder is null;
+    private bool CanEditHomeTiming => runtime.Clock.Stopped && runtime.ActiveReminder is null;
     public SettingsWindow(AppRuntime runtime)
     {
         this.runtime = runtime; Title = L.F("Unfold · 휴식 알림 · {0}", AppRelease.DisplayVersion); Width = 1120; Height = 800; MinWidth = 860; MinHeight = 800;
@@ -259,7 +259,7 @@ public sealed partial class SettingsWindow : Window, IDisposable
             SetPetScalePreview(runtime.Settings.PetScalePercent);
             if (displayedInterval != runtime.Settings.IntervalMinutes) interval.Value = displayedInterval = runtime.Settings.IntervalMinutes;
             if (displayedBreakDuration != runtime.Settings.BreakDurationMinutes) breakDuration.Value = displayedBreakDuration = runtime.Settings.BreakDurationMinutes;
-            SyncPreferencesFromRuntime(); RefreshDebugPreviewStatus(); RefreshAccount();
+            SyncPreferencesFromRuntime(); RefreshDebugPreviewStatus();
             if (!ReferenceEquals(characters.ItemsSource, runtime.Characters))
             {
                 characters.ItemsSource = runtime.Characters;

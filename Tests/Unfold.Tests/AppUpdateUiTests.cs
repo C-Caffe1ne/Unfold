@@ -95,15 +95,11 @@ public class AppUpdateUiTests
         window.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == "UpdateReleaseNotes");
 
     [AvaloniaFact]
-    public async Task StartupWaitsForLoginRestorationThenShowsOneModalWithoutDownloading()
+    public async Task StartupShowsOneUpdateModalOverHomeWithoutDownloading()
     {
         using var scope = new Scope(); var backend = new UpdateTestBackend();
-        var restore = new TaskCompletionSource<AccountSession?>();
-        var service = new FakeAccountService { RestoreSession = _ => restore.Task };
-        scope.Runtime.AccountServiceFactory = () => service; scope.Runtime.SetUpdateBackend(backend);
-        var start = scope.Runtime.Start(false); await Wait(() => service.RestoreCalls == 1);
-        Assert.Null(scope.Runtime.ActiveUpdate); Assert.Null(scope.Runtime.ActiveAccount);
-        restore.SetResult(FakeAccountService.Session); await start;
+        scope.Runtime.SetUpdateBackend(backend);
+        await scope.Runtime.Start(false);
         var notice = Assert.IsType<UpdateWindow>(scope.Runtime.ActiveUpdate);
         Assert.Same(scope.MainWindow, notice.Owner); Assert.True(notice.IsDialog);
         Assert.Equal(0, backend.Downloads); Assert.Equal(0, backend.Applies);
@@ -116,8 +112,6 @@ public class AppUpdateUiTests
     public async Task BackgroundStartupDefersALateUpdateUntilTheUserOpensTheApp()
     {
         using var scope = new Scope(); var backend = new UpdateTestBackend { CheckGate = new() };
-        scope.Runtime.AccountServiceFactory = () => new FakeAccountService
-        { RestoreSession = _ => Task.FromResult<AccountSession?>(FakeAccountService.Session) };
         scope.Runtime.SetUpdateBackend(backend); await scope.Runtime.Start(true);
         backend.CheckGate.SetResult(); await Wait(() => scope.Runtime.Updates.State == AppUpdateState.Available);
         Assert.Null(scope.Runtime.ActiveUpdate); Assert.False(scope.MainWindow!.IsVisible);
@@ -132,19 +126,19 @@ public class AppUpdateUiTests
     {
         using var scope = new Scope(); var backend = new UpdateTestBackend { CheckResult = null,
             CheckFailure = failed ? new IOException("offline") : null };
-        scope.Runtime.AccountServiceFactory = () => new FakeAccountService(); scope.Runtime.SetUpdateBackend(backend);
+        scope.Runtime.SetUpdateBackend(backend);
         await scope.Runtime.Start(false); Dispatcher.UIThread.RunJobs();
-        Assert.Null(scope.Runtime.ActiveUpdate); Assert.True(scope.Runtime.ActiveAccount!.IsEnabled);
+        Assert.Null(scope.Runtime.ActiveUpdate); Assert.True(scope.MainWindow!.IsEnabled);
     }
 
     [AvaloniaFact]
-    public async Task PendingUpdateIsAnnouncedOnTheLoginScreenWithoutRestarting()
+    public async Task PendingUpdateIsAnnouncedOverHomeWithoutRestarting()
     {
         using var scope = new Scope(); var backend = new UpdateTestBackend { Pending = new("1.0.4-beta", new object()) };
-        scope.Runtime.AccountServiceFactory = () => new FakeAccountService(); scope.Runtime.SetUpdateBackend(backend);
+        scope.Runtime.SetUpdateBackend(backend);
         await scope.Runtime.Start(false);
         var notice = Assert.IsType<UpdateWindow>(scope.Runtime.ActiveUpdate);
-        Assert.Same(scope.Runtime.ActiveAccount, notice.Owner); Assert.True(notice.IsDialog);
+        Assert.Same(scope.MainWindow, notice.Owner); Assert.True(notice.IsDialog);
         Assert.Equal("재시작하여 적용", Action(notice).Content); Assert.Equal(0, backend.Applies);
     }
 
@@ -172,13 +166,12 @@ public class AppUpdateUiTests
     }
 
     [AvaloniaFact]
-    public async Task RuntimeExposesUpdatesBeforeSignInAndDoesNotDuplicateTheWindow()
+    public async Task RuntimeExposesUpdatesAndDoesNotDuplicateTheWindow()
     {
         using var scope = new Scope(); var backend = new UpdateTestBackend();
-        scope.Runtime.AccountServiceFactory = () => new FakeAccountService();
         scope.Runtime.SetUpdateBackend(backend);
         await scope.Runtime.Start(false);
-        Assert.False(scope.Runtime.AccessAllowed);
+        scope.Runtime.ActiveUpdate?.Close();
         scope.Runtime.ShowUpdates(); var first = scope.Runtime.ActiveUpdate;
         scope.Runtime.ShowUpdates(); Assert.Same(first, scope.Runtime.ActiveUpdate);
         first!.Close(); Assert.Null(scope.Runtime.ActiveUpdate);

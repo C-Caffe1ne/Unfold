@@ -31,7 +31,6 @@ public sealed partial class AppRuntime
         Settings = value;
         L.Use(language); DesignSystem.ApplyLanguage(language);
         RefreshTrayLabels(); RefreshUpdateMenuText();
-        accountWindow?.Model.UseContent(AccountContent);
         ReplaceSettingsWindow();
         RefreshPetNotice(); Changed?.Invoke();
     }
