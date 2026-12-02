@@ -9,8 +9,6 @@ using System.Text.Json.Serialization;
 namespace Unfold.Core;
 
 public enum AccountEnvironment { Test, Live }
-public enum PurchaseAccess { Unowned, Active, Revoked }
-public enum AccessCodeResult { Redeemed, InvalidCode, RateLimited }
 public enum AccountFailure { AuthenticationRequired, Unavailable, InvalidResponse, InvalidCallback, SessionStorageUnavailable }
 
 public sealed class AccountException(AccountFailure failure) : Exception($"Account request failed: {failure}")
@@ -30,8 +28,6 @@ public sealed class AccountSession(Guid userId, string accessToken, string refre
     public override string ToString() => nameof(AccountSession);
 }
 
-public sealed record AccountCheckout(Guid OrderId, Guid CheckoutId, Uri CheckoutUri);
-
 public sealed class GoogleSignInAttempt
 {
     internal GoogleSignInAttempt(Guid owner, Uri authorizationUri, Uri redirectUri, string verifier)
@@ -46,15 +42,13 @@ public sealed class GoogleSignInAttempt
     public override string ToString() => nameof(GoogleSignInAttempt);
 }
 
-/// <summary>Explicit account actions only. A returned session is not an app-access decision.</summary>
+/// <summary>Google sign-in, session refresh and sign-out against Supabase Auth.</summary>
 public sealed class SupabaseAccountClient : IDisposable
 {
-    private static readonly TimeSpan DefaultRequestTimeout = TimeSpan.FromSeconds(10);
-    private static readonly TimeSpan CheckoutRequestTimeout = TimeSpan.FromSeconds(35);
+    private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(10);
     private readonly HttpClient http;
     private readonly Uri projectUrl;
     private readonly string publicKey;
-    private readonly string environment;
     private readonly Guid owner = Guid.NewGuid();
 
     public SupabaseAccountClient(Uri projectUrl, string publicKey, AccountEnvironment environment, HttpMessageHandler? transport = null)
@@ -64,7 +58,7 @@ public sealed class SupabaseAccountClient : IDisposable
             throw new ArgumentException("Use an HTTPS project origin or local development origin.", nameof(projectUrl));
         ArgumentException.ThrowIfNullOrWhiteSpace(publicKey);
         if (publicKey.Any(char.IsWhiteSpace)) throw new ArgumentException("Invalid public key.", nameof(publicKey));
-        this.environment = environment switch { AccountEnvironment.Test => "test", AccountEnvironment.Live => "live", _ => throw new ArgumentOutOfRangeException(nameof(environment)) };
+        if (!Enum.IsDefined(environment)) throw new ArgumentOutOfRangeException(nameof(environment));
         this.projectUrl = projectUrl; this.publicKey = publicKey;
         http = new HttpClient(transport ?? new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = Timeout.InfiniteTimeSpan };
     }
@@ -119,78 +113,8 @@ public sealed class SupabaseAccountClient : IDisposable
         { /* An invalid server session is already signed out. */ }
     }
 
-    public async Task<PurchaseAccess> GetEntitlementAsync(AccountSession session, CancellationToken cancellationToken = default)
-    {
-        return await ReadAccessAsync(session, "get-entitlement", cancellationToken);
-    }
-
-    public Task<PurchaseAccess> GetAppAccessAsync(AccountSession session, CancellationToken cancellationToken = default) =>
-        ReadAccessAsync(session, "get-app-access", cancellationToken);
-
-    private async Task<PurchaseAccess> ReadAccessAsync(AccountSession session, string endpoint, CancellationToken cancellationToken)
-    {
-        var json = await SendAsync(HttpMethod.Get, "functions/v1/" + endpoint, session.AccessToken, null, cancellationToken);
-        EntitlementResponse? result;
-        try { result = json.Deserialize<EntitlementResponse>(); }
-        catch (JsonException) { throw new AccountException(AccountFailure.InvalidResponse); }
-        if (result is null || result.Version != 1 || result.UserId != session.UserId || session.UserId == Guid.Empty
-            || result.ProductId != "unfold" || result.Environment != environment)
-            throw new AccountException(AccountFailure.InvalidResponse);
-        return result.Status switch {
-            "active" => PurchaseAccess.Active, "unowned" => PurchaseAccess.Unowned, "revoked" => PurchaseAccess.Revoked,
-            _ => throw new AccountException(AccountFailure.InvalidResponse),
-        };
-    }
-
-    public async Task<AccessCodeResult> RedeemAccessCodeAsync(AccountSession session, string code, CancellationToken cancellationToken = default)
-    {
-        code = code.Trim();
-        if (code.Length is < 1 or > 64 || code.Any(c => !(char.IsAsciiLetterOrDigit(c) || c is '-' or '_')))
-            return AccessCodeResult.InvalidCode;
-        var json = await SendAsync(HttpMethod.Post, "functions/v1/redeem-access-code", session.AccessToken,
-            new { code }, cancellationToken);
-        EntitlementResponse? result;
-        try { result = json.Deserialize<EntitlementResponse>(); }
-        catch (JsonException) { throw new AccountException(AccountFailure.InvalidResponse); }
-        if (result is null || result.Version != 1 || result.UserId != session.UserId || session.UserId == Guid.Empty
-            || result.ProductId != "unfold" || result.Environment != environment)
-            throw new AccountException(AccountFailure.InvalidResponse);
-        return result.Status switch {
-            "redeemed" => AccessCodeResult.Redeemed, "invalid_code" => AccessCodeResult.InvalidCode,
-            "rate_limited" => AccessCodeResult.RateLimited,
-            _ => throw new AccountException(AccountFailure.InvalidResponse),
-        };
-    }
-
-    public async Task<AccountCheckout> CreateCheckoutAsync(AccountSession session, string market, Guid requestId,
-        CancellationToken cancellationToken = default)
-    {
-        if (market is not ("KR" or "GLOBAL") || requestId == Guid.Empty)
-            throw new ArgumentException("Invalid checkout request.");
-        var json = await SendAsync(HttpMethod.Post, "functions/v1/create-checkout", session.AccessToken,
-            new { market, request_id = requestId }, cancellationToken, CheckoutRequestTimeout);
-        CheckoutResponse? result;
-        try { result = json.Deserialize<CheckoutResponse>(); }
-        catch (JsonException) { throw new AccountException(AccountFailure.InvalidResponse); }
-        if (result is null || result.Version != 1 || result.OrderId == Guid.Empty || result.CheckoutId == Guid.Empty
-            || result.Environment != environment || !Uri.TryCreate(result.CheckoutUrl, UriKind.Absolute, out var checkout)
-            || checkout.Scheme != "https" || !checkout.IsDefaultPort || checkout.UserInfo.Length != 0 || checkout.Fragment.Length != 0
-            || !checkout.Host.EndsWith(".lemonsqueezy.com", StringComparison.Ordinal)
-            || checkout.Host.Length <= ".lemonsqueezy.com".Length
-            || checkout.AbsolutePath != $"/checkout/custom/{result.CheckoutId}")
-            throw new AccountException(AccountFailure.InvalidResponse);
-        var parameters = checkout.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries)
-            .Select(item => item.Split('=', 2)).ToArray();
-        var keys = parameters.Select(item => Uri.UnescapeDataString(item[0])).ToArray();
-        if (parameters.Any(item => item.Length != 2 || string.IsNullOrWhiteSpace(item[1]))
-            || keys.Length != 2 || keys.Distinct(StringComparer.Ordinal).Count() != 2
-            || !keys.Contains("expires", StringComparer.Ordinal) || !keys.Contains("signature", StringComparer.Ordinal))
-            throw new AccountException(AccountFailure.InvalidResponse);
-        return new(result.OrderId, result.CheckoutId, checkout);
-    }
-
     private async Task<JsonElement> SendAsync(HttpMethod method, string path, string? token, object? body,
-        CancellationToken cancellationToken, TimeSpan? requestTimeout = null, bool expectJson = true)
+        CancellationToken cancellationToken, bool expectJson = true)
     {
         using var request = new HttpRequestMessage(method, new Uri(projectUrl, path));
         request.Headers.Add("apikey", publicKey);
@@ -198,7 +122,7 @@ public sealed class SupabaseAccountClient : IDisposable
         if (token is not null) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         if (body is not null) request.Content = JsonContent.Create(body);
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        deadline.CancelAfter(requestTimeout ?? DefaultRequestTimeout);
+        deadline.CancelAfter(RequestTimeout);
         try
         {
             using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, deadline.Token);
@@ -252,16 +176,4 @@ public sealed class SupabaseAccountClient : IDisposable
         [property: JsonPropertyName("user")] UserResponse User);
     private sealed record UserResponse([property: JsonPropertyName("id")] Guid Id, [property: JsonPropertyName("is_anonymous")] bool Anonymous,
         [property: JsonPropertyName("email")] string? Email);
-    private sealed record EntitlementResponse(
-        [property: JsonPropertyName("schema_version")] int Version,
-        [property: JsonPropertyName("user_id")] Guid UserId,
-        [property: JsonPropertyName("product_id")] string ProductId,
-        [property: JsonPropertyName("environment")] string Environment,
-        [property: JsonPropertyName("status")] string Status);
-    private sealed record CheckoutResponse(
-        [property: JsonPropertyName("schema_version")] int Version,
-        [property: JsonPropertyName("order_id")] Guid OrderId,
-        [property: JsonPropertyName("checkout_id")] Guid CheckoutId,
-        [property: JsonPropertyName("environment")] string Environment,
-        [property: JsonPropertyName("checkout_url")] string CheckoutUrl);
 }

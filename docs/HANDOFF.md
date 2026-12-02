@@ -3,6 +3,13 @@
 2026년 10월 22일 · 한국 시간 기준. 다른 세션·IDE에서 작업을 재개할 때 먼저 읽는다.
 이 문서는 확인 당시의 상태다. 다음 작업에서는 브랜치·HEAD·변경·버전·배포·실행 경로를 다시 확인한다.
 
+## 2026-12-02 후속 개발 · 무료 전환(로그인 유지)
+
+앱 `.worktrees/free-transition`, `codex/free-transition`(기준 `a2f5608`)과 웹 `unfoldpet-web` `free-transition`(기준 `6fe0330`)에서 작업했다.
+구매 단계·서버 구매 권한 확인·이용 코드를 없애고 Google 로그인만 남겼다. 웹은 가격·결제 안내를 지우고 환불 정책은 전환 전 구매자용으로 남겼다.
+앱 전체 1,237개·웹 76개 테스트 통과. 미커밋·미배포이며 운영 변경(구버전용 `get-app-access`, Lemon 상품 비공개)은 하지 않았다.
+[검증 기록](validation/2026-12-02-free-transition.md)을 따른다.
+
 ## 2026-10-22 현재 기준 · v1.3.0 정식 배포
 
 최신 제품 소스는 `.worktrees/pet-throw-media`, `codex/pet-throw-media`다.

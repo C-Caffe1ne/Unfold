@@ -79,11 +79,11 @@ public class NativeWindowChromeTests
     }
 
     [AvaloniaFact]
-    public async Task OsCloseOnThePurchaseGateOffersTheExistingQuitInsteadOfDoingNothing()
+    public async Task OsCloseOnTheSignInGateOffersTheExistingQuitInsteadOfDoingNothing()
     {
         var quits = 0; var allowClose = false;
         var window = new AccountWindow(new(AccountScreenContent.Load(), new FakeAccountService()),
-            () => { quits++; return Task.CompletedTask; }, requiresPurchase: true, allowClose: () => allowClose);
+            () => { quits++; return Task.CompletedTask; }, requiresSignIn: true, allowClose: () => allowClose);
         try
         {
             window.Show(); Layout();

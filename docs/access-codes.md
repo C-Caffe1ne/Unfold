@@ -2,6 +2,8 @@
 
 2026년 10월 8일 · 공개 Beta v1.1.2의 테스터 이용
 
+2026-12-02 무료 전환으로 앱의 코드 입력을 제거했다(`codex/free-transition`). 아래는 이전 버전의 기록이다.
+
 테스터는 Google 로그인 → 우측 하단 **코드 입력** → `admin` → **확인** 순서로 진행한다.
 Supabase Auth가 Google 계정 ID와 이메일을 보관하고, `free_access_grants`가 해당 계정 ID에 무료 이용 권한과 등록 시각을 연결한다.
 앱은 이메일·접근 토큰·이용 권한을 일반 파일에 저장하지 않는다. 갱신 토큰과 계정 ID는 macOS Keychain 또는 Windows 자격 증명 관리자에 보관한다.

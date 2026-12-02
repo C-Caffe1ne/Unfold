@@ -39,7 +39,8 @@ public class AccountWindowDragTests
     [AvaloniaFact]
     public void EmptyHeaderReceivesPointerPressesAndDoesNotInterceptAccountButtons()
     {
-        var service = new FakeAccountService();
+        // Keep the browser sign-in pending so the window stays open after the click.
+        var service = new FakeAccountService { SignIn = async token => { await Task.Delay(Timeout.Infinite, token); return FakeAccountService.Session; } };
         var quitRequests = 0;
         var window = new AccountWindow(new(AccountScreenContent.Load(), service), () =>
         {
@@ -67,7 +68,7 @@ public class AccountWindowDragTests
 
             Click(Center(window.FindControl<Button>("AccountPrimary")!));
             Assert.Equal(1, service.SignInCalls);
-            Assert.True(window.Model.IsPurchase);
+            Assert.True(window.Model.IsBusy);
             Assert.Equal(2, headerPresses);
 
             Click(Center(header));

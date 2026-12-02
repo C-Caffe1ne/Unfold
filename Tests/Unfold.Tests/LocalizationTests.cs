@@ -79,8 +79,6 @@ public class LocalizationTests
         using (var account = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "Assets", "Account", "entry-screen.json"))))
         {
             keys.UnionWith(account.RootElement.GetProperty("copy").EnumerateObject().Select(item => item.Value.GetString()!));
-            foreach (var market in account.RootElement.GetProperty("markets").EnumerateArray())
-                keys.UnionWith([market.GetProperty("label").GetString()!, market.GetProperty("suffix").GetString()!]);
         }
         foreach (var manifest in Directory.EnumerateFiles(Path.Combine(root, "Assets", "Characters"), "character.json", SearchOption.AllDirectories))
             using (var pet = JsonDocument.Parse(File.ReadAllText(manifest))) keys.Add(pet.RootElement.GetProperty("name").GetString()!);
@@ -188,7 +186,7 @@ public class LocalizationTests
             using var lifetime = new ClassicDesktopStyleApplicationLifetime();
             using var runtime = new AppRuntime(lifetime)
                 { AccountServiceFactory = () => new FakeAccountService
-                    { RestoreSession = _ => Task.FromResult<AccountSession?>(FakeAccountService.Session), Purchase = PurchaseAccess.Active } };
+                    { RestoreSession = _ => Task.FromResult<AccountSession?>(FakeAccountService.Session) } };
             await runtime.Start(false);
             await Until(() => runtime.AccessAllowed && lifetime.MainWindow is { IsVisible: true });
             var korean = (SettingsWindow)lifetime.MainWindow!;

@@ -244,7 +244,7 @@ public sealed class MemoryApp : Application
             {
                 Benchmark.CaptureRenderingPolicy();
                 Benchmark.Mark("startup"); await runtime.Start(false);
-                if (!runtime.AccessAllowed || runtime.ActiveAccount is not null) throw new InvalidOperationException("Mock restored entitlement did not start app normally.");
+                if (!runtime.AccessAllowed || runtime.ActiveAccount is not null) throw new InvalidOperationException("Mock restored session did not start app normally.");
                 var settings = (SettingsWindow)desktop.MainWindow!;
                 if (Benchmark.Mode == "media") await RunMedia(runtime, settings);
                 else if (Benchmark.Mode == "soak") await RunSoak(runtime, settings);
@@ -305,7 +305,7 @@ public sealed class MemoryApp : Application
                     nativeRenderingModes = Benchmark.NativeRenderingModes, platformGraphicsType = Benchmark.PlatformGraphicsType,
                     renderingPolicySource = typeof(Unfold.Desktop.Program).Assembly.Location,
                     elapsedSeconds = Benchmark.Watch.Elapsed.TotalSeconds, dataRoot = AppPaths.DataRoot, accountWindows, events = Benchmark.Events,
-                    boundary = "Actual macOS native Avalonia rendering. Mock restored session/purchase entitlement. UI actions dispatched programmatically. No live credentials/backend. No forced GC/heap cap/process kill." });
+                    boundary = "Actual macOS native Avalonia rendering. Mock restored session. UI actions dispatched programmatically. No live credentials/backend. No forced GC/heap cap/process kill." });
             }
             catch (Exception ex) { Console.Error.WriteLine(ex); Benchmark.Save(new { success = false, error = ex.ToString(), events = Benchmark.Events }); }
             finally { await Benchmark.EndSamples(); runtime.Dispose(); desktop.Shutdown(exit); }
@@ -372,13 +372,8 @@ internal sealed class MockAccountService : IAccountScreenService
 {
     private static AccountSession Session => new(Guid.Parse("22222222-2222-4222-8222-222222222222"), "mock-access", "mock-refresh", DateTimeOffset.UtcNow.AddHours(1), "memory@example.test");
     public bool CanSignIn => true;
-    public bool CanCheckout(string market) => true;
     public Task<AccountSession?> RestoreSessionAsync(CancellationToken token) => Task.FromResult<AccountSession?>(Session);
-    public Task<PurchaseAccess> CheckPurchaseAsync(AccountSession session, CancellationToken token) => Task.FromResult(PurchaseAccess.Active);
-    public Task<AccountSession> RefreshSessionAsync(AccountSession session, CancellationToken token) => Task.FromResult(Session);
     public Task<AccountSession> SignInAsync(CancellationToken token) => throw new InvalidOperationException("Benchmark must not start live sign-in.");
     public Task SignOutAsync(AccountSession session, CancellationToken token) => Task.CompletedTask;
-    public Task<AccessCodeResult> RedeemCodeAsync(AccountSession session, string code, CancellationToken token) => throw new InvalidOperationException("Unexpected redemption.");
-    public Task StartCheckoutAsync(AccountSession session, string market, Guid requestId, CancellationToken token) => throw new InvalidOperationException("Unexpected checkout.");
     public void Dispose() { }
 }

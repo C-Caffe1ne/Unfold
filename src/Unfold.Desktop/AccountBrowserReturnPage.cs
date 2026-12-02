@@ -5,7 +5,7 @@ using Unfold.Core;
 
 namespace Unfold.Desktop;
 
-/// <summary>Offline browser guidance; the app still verifies the sign-in and purchase access.</summary>
+/// <summary>Offline browser guidance; the app still verifies the sign-in.</summary>
 internal static class AccountBrowserReturnPage
 {
     private const string StyleSource = """

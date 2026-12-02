@@ -4,23 +4,22 @@ namespace Unfold.Desktop;
 
 public sealed partial class AppRuntime
 {
-    private bool purchaseGateEnabled, accessGranted, accessCheckPending;
+    private bool signInRequired, accessGranted;
     private int accessGeneration;
-    private DateTimeOffset nextAccessCheck;
     private bool accountStartupPending;
     private AccountScreenModel? restoringAccount;
-    internal bool AccessAllowed => !purchaseGateEnabled || accessGranted;
+    internal bool AccessAllowed => !signInRequired || accessGranted;
 
     private AccountScreenModel CreateAccountModel()
     {
-        var model = new AccountScreenModel(AccountContent, CreateAccountService(), accountSession);
+        var model = new AccountScreenModel(AccountContent, CreateAccountService());
         model.SessionChanged += AccountSessionChanged;
         return model;
     }
 
     private void AccountSessionChanged(AccountSession? value)
     {
-        if (value is null || value.UserId != accountSession?.UserId) LockPurchaseAccess();
+        if (value is null || value.UserId != accountSession?.UserId) LockAccess();
         accountSession = value; Changed?.Invoke();
     }
 
@@ -30,15 +29,15 @@ public sealed partial class AppRuntime
         restoringAccount = model;
         try
         {
-            // Do not create a login window until saved-session and access checks finish.
+            // Do not create a login window until the saved-session check finishes.
             await model.RestoreAsync();
             if (disposed || quitting || restoringAccount != model) return;
             accountStartupPending = false;
-            if (model.PurchaseReady && accountSession is not null)
-                await GrantPurchaseAccess(!backgroundStart);
+            if (model.SignedIn && accountSession is not null)
+                await GrantAccess(!backgroundStart);
             else
             {
-                // Keep the restored identity, error and retry action in the fallback screen.
+                // Keep the restore error and retry action in the fallback screen.
                 ShowAccount(model);
                 restoringAccount = null; // The window now owns the model.
             }
@@ -58,16 +57,11 @@ public sealed partial class AppRuntime
         model.Dispose();
     }
 
-    private async Task GrantPurchaseAccess(bool showSettings = true)
+    private async Task GrantAccess(bool showSettings = true)
     {
-        if (disposed || quitting || AccountSignOutPending || accountSession is not { } session) return;
-        if (session.ExpiresAt <= DateTimeOffset.UtcNow)
-        {
-            LockPurchaseAccess(); ShowAccount(); return;
-        }
+        if (disposed || quitting || AccountSignOutPending || accountSession is null) return;
         var generation = ++accessGeneration;
         accessGranted = true;
-        nextAccessCheck = DateTimeOffset.UtcNow.AddMinutes(5);
         Clock.Start(monotonic.Elapsed); timer.Start(); RefreshTray();
         try
         {
@@ -85,55 +79,13 @@ public sealed partial class AppRuntime
         }
     }
 
-    private void LockPurchaseAccess()
+    private void LockAccess()
     {
-        if (!purchaseGateEnabled) return;
+        if (!signInRequired) return;
         accessGeneration++; accessGranted = false;
         timer.Stop(); noticeExpiryTimer.Stop(); scheduledNoticeExpiry = null;
         ClearReminderPreview(); CancelReminder(); Clock.Stop(monotonic.Elapsed);
         soundPlayer.Stop(); pet?.HidePet(); settingsWindow?.HideToTray();
         RefreshTray(); Changed?.Invoke();
-    }
-
-    internal async Task RecheckPurchaseAccess()
-    {
-        if (!purchaseGateEnabled || !AccessAllowed || disposed || quitting || accessCheckPending) return;
-        accessCheckPending = true;
-        var generation = accessGeneration;
-        var session = accountSession;
-        try
-        {
-            if (session is null) throw new AccountException(AccountFailure.AuthenticationRequired);
-            using var service = CreateAccountService();
-            if (session.ExpiresAt <= DateTimeOffset.UtcNow.AddSeconds(30))
-            {
-                var refreshed = await service.RefreshSessionAsync(session, accountLifetime.Token);
-                if (refreshed.UserId != session.UserId || refreshed.ExpiresAt <= DateTimeOffset.UtcNow)
-                    throw new AccountException(AccountFailure.InvalidResponse);
-                session = refreshed;
-                if (disposed || quitting || generation != accessGeneration) return;
-                accountSession = session;
-            }
-            var access = await service.CheckPurchaseAsync(session, accountLifetime.Token);
-            if (disposed || quitting || generation != accessGeneration) return;
-            accountSession = session;
-            if (access != PurchaseAccess.Active) { LockPurchaseAccess(); ShowAccount(); }
-            else { nextAccessCheck = DateTimeOffset.UtcNow.AddMinutes(5); Changed?.Invoke(); }
-        }
-        catch (OperationCanceledException) when (disposed) { }
-        catch (Exception error)
-        {
-            if (disposed || quitting || generation != accessGeneration) return;
-            if (error is AccountException { Failure: AccountFailure.AuthenticationRequired })
-            {
-                using var service = CreateAccountService();
-                try { await service.ClearSavedSessionAsync(); }
-                catch (AccountException storageError) { AppPaths.Log(storageError); }
-                if (disposed || quitting || generation != accessGeneration) return;
-                accountSession = null;
-            }
-            AppPaths.Log(error); LockPurchaseAccess(); ShowAccount();
-        }
-        finally { accessCheckPending = false; }
     }
 }

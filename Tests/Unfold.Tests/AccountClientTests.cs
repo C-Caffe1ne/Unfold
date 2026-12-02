@@ -66,82 +66,13 @@ public class AccountClientTests
     }
 
     [Theory]
-    [InlineData("active", PurchaseAccess.Active)]
-    [InlineData("unowned", PurchaseAccess.Unowned)]
-    [InlineData("revoked", PurchaseAccess.Revoked)]
-    public async Task ServerPurchaseStatesRemainDistinct(string status, PurchaseAccess expected)
-    {
-        using var client = Client((request, _) => {
-            Assert.Equal("/functions/v1/get-entitlement", request.RequestUri!.AbsolutePath);
-            Assert.Equal("", request.RequestUri.Query);
-            Assert.Equal("private-access", request.Headers.Authorization!.Parameter);
-            Assert.Equal("public-key", Assert.Single(request.Headers.GetValues("apikey")));
-            return Task.FromResult(Json(new { schema_version = 1, user_id = UserId, product_id = "unfold", environment = "live", status }));
-        });
-        Assert.Equal(expected, await client.GetEntitlementAsync(Session, TestContext.Current.CancellationToken));
-    }
-
-    [Fact]
-    public async Task CheckoutUsesAuthenticatedServerPriceAndAcceptsOnlyLemonHostedUrl()
-    {
-        var requestId = Guid.Parse("22222222-2222-4222-8222-222222222222");
-        var orderId = Guid.Parse("33333333-3333-4333-8333-333333333333");
-        var checkoutId = Guid.Parse("44444444-4444-4444-8444-444444444444");
-        using var client = Client(async (request, token) => {
-            Assert.Equal("/functions/v1/create-checkout", request.RequestUri!.AbsolutePath);
-            Assert.Equal("private-access", request.Headers.Authorization!.Parameter);
-            Assert.Equal("public-key", Assert.Single(request.Headers.GetValues("apikey")));
-            var body = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(token)).RootElement;
-            Assert.Equal("KR", body.GetProperty("market").GetString());
-            Assert.Equal(requestId, body.GetProperty("request_id").GetGuid());
-            return Json(new { schema_version = 1, order_id = orderId, checkout_id = checkoutId, environment = "live",
-                checkout_url = $"https://dokhustudio.lemonsqueezy.com/checkout/custom/{checkoutId}?expires=1&signature=abc" });
-        });
-        var result = await client.CreateCheckoutAsync(Session, "KR", requestId, TestContext.Current.CancellationToken);
-        Assert.Equal(orderId, result.OrderId); Assert.Equal(checkoutId, result.CheckoutId);
-        Assert.Equal("dokhustudio.lemonsqueezy.com", result.CheckoutUri.Host);
-    }
-
-    [Theory]
-    [InlineData("https://evil.test/checkout/custom/44444444-4444-4444-8444-444444444444?expires=1&signature=x")]
-    [InlineData("https://dokhustudio.lemonsqueezy.com/checkout/custom/55555555-5555-4555-8555-555555555555?expires=1&signature=x")]
-    [InlineData("https://dokhustudio.lemonsqueezy.com/checkout/custom/44444444-4444-4444-8444-444444444444?redirect=evil&signature=x")]
-    public async Task CheckoutRejectsUntrustedOrMismatchedUrls(string url)
-    {
-        var checkoutId = Guid.Parse("44444444-4444-4444-8444-444444444444");
-        using var client = Client((_, _) => Task.FromResult(Json(new { schema_version = 1, order_id = Guid.NewGuid(),
-            checkout_id = checkoutId, environment = "live", checkout_url = url })));
-        var error = await Assert.ThrowsAsync<AccountException>(() => client.CreateCheckoutAsync(Session, "KR", Guid.NewGuid(), TestContext.Current.CancellationToken));
-        Assert.Equal(AccountFailure.InvalidResponse, error.Failure);
-    }
-
-    [Theory]
-    [InlineData("test", "unfold", "active", 1)]
-    [InlineData("live", "other", "active", 1)]
-    [InlineData("live", "unfold", "trial", 1)]
-    [InlineData("live", "unfold", "active", 2)]
-    public async Task InvalidOrTestEntitlementNeverUnlocksLiveApp(string environment, string product, string status, int version)
-    {
-        using var client = Client((_, _) => Task.FromResult(Json(new { schema_version = version, user_id = UserId, product_id = product, environment, status })));
-        var error = await Assert.ThrowsAsync<AccountException>(() => client.GetEntitlementAsync(Session, TestContext.Current.CancellationToken));
-        Assert.Equal(AccountFailure.InvalidResponse, error.Failure);
-    }
-
-    [Fact]
-    public async Task AnotherUsersEntitlementIsRejected()
-    {
-        using var client = Client((_, _) => Task.FromResult(Json(new { schema_version = 1, user_id = Guid.NewGuid(), product_id = "unfold", environment = "live", status = "active" })));
-        Assert.Equal(AccountFailure.InvalidResponse, (await Assert.ThrowsAsync<AccountException>(() => client.GetEntitlementAsync(Session, TestContext.Current.CancellationToken))).Failure);
-    }
-
-    [Theory]
     [InlineData(401, AccountFailure.AuthenticationRequired)]
     [InlineData(503, AccountFailure.Unavailable)]
     [InlineData(302, AccountFailure.Unavailable)]
-    public async Task ErrorsNeverBecomeUnownedOrLeakProviderBody(int status, AccountFailure expected)
+    public async Task ErrorsAreClassifiedWithoutLeakingProviderBody(int status, AccountFailure expected)
     {
         using var client = Client((_, _) => Task.FromResult(new HttpResponseMessage((HttpStatusCode)status) { Content = new StringContent("private-provider-error") }));
-        var error = await Assert.ThrowsAsync<AccountException>(() => client.GetEntitlementAsync(Session, TestContext.Current.CancellationToken));
+        var error = await Assert.ThrowsAsync<AccountException>(() => client.RefreshAsync(Session, TestContext.Current.CancellationToken));
         Assert.Equal(expected, error.Failure); Assert.DoesNotContain("private-", error.Message);
     }
 
@@ -149,11 +80,11 @@ public class AccountClientTests
     public async Task MalformedIdentityAndNetworkFailureAreRecoverableErrors()
     {
         using var malformed = Client((_, _) => Task.FromResult(Json(new { user_id = "not-a-guid" })));
-        Assert.Equal(AccountFailure.InvalidResponse, (await Assert.ThrowsAsync<AccountException>(() => malformed.GetEntitlementAsync(Session, TestContext.Current.CancellationToken))).Failure);
+        Assert.Equal(AccountFailure.InvalidResponse, (await Assert.ThrowsAsync<AccountException>(() => malformed.RefreshAsync(Session, TestContext.Current.CancellationToken))).Failure);
         using var offline = Client((_, _) => throw new HttpRequestException("private-access"));
-        Assert.Equal(AccountFailure.Unavailable, (await Assert.ThrowsAsync<AccountException>(() => offline.GetEntitlementAsync(Session, TestContext.Current.CancellationToken))).Failure);
+        Assert.Equal(AccountFailure.Unavailable, (await Assert.ThrowsAsync<AccountException>(() => offline.RefreshAsync(Session, TestContext.Current.CancellationToken))).Failure);
         using var disconnected = Client((_, _) => throw new IOException("private-provider-details"));
-        var unavailable = await Assert.ThrowsAsync<AccountException>(() => disconnected.GetEntitlementAsync(Session, TestContext.Current.CancellationToken));
+        var unavailable = await Assert.ThrowsAsync<AccountException>(() => disconnected.RefreshAsync(Session, TestContext.Current.CancellationToken));
         Assert.Equal(AccountFailure.Unavailable, unavailable.Failure);
         Assert.DoesNotContain("private-", unavailable.Message);
     }
@@ -198,47 +129,4 @@ public class AccountClientTests
         using var client = Client((_, _) => throw new NotImplementedException());
         Assert.Throws<ArgumentException>(() => client.BeginGoogleSignIn(new("https://example.test/auth/callback")));
     }
-    [Fact]
-    public async Task AppAccessUsesMergedEndpointAndCodeRedemptionTransmitsNoClientAccountOrEnvironment()
-    {
-        var calls = 0;
-        using var client = Client(async (request, token) => {
-            calls++;
-            Assert.Equal("private-access", request.Headers.Authorization!.Parameter);
-            Assert.Equal("public-key", Assert.Single(request.Headers.GetValues("apikey")));
-            if (request.Method == HttpMethod.Get)
-            {
-                Assert.Equal("/functions/v1/get-app-access", request.RequestUri!.AbsolutePath);
-                return Json(new { schema_version = 1, user_id = UserId, product_id = "unfold", environment = "live", status = "active" });
-            }
-            Assert.Equal("/functions/v1/redeem-access-code", request.RequestUri!.AbsolutePath);
-            var body = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(token)).RootElement;
-            Assert.Equal("code", Assert.Single(body.EnumerateObject()).Name);
-            Assert.Equal("admin", body.GetProperty("code").GetString());
-            return Json(new { schema_version = 1, user_id = UserId, product_id = "unfold", environment = "live", status = "redeemed" });
-        });
-        Assert.Equal(AccessCodeResult.Redeemed, await client.RedeemAccessCodeAsync(Session, " admin ", TestContext.Current.CancellationToken));
-        Assert.Equal(PurchaseAccess.Active, await client.GetAppAccessAsync(Session, TestContext.Current.CancellationToken));
-        Assert.Equal(2, calls);
-    }
-
-    [Theory]
-    [InlineData("test", "unfold", "redeemed")]
-    [InlineData("live", "other", "redeemed")]
-    [InlineData("live", "unfold", "active")]
-    public async Task CodeRedemptionRejectsWrongProductEnvironmentOrStatus(string environment, string product, string status)
-    {
-        using var client = Client((_, _) => Task.FromResult(Json(new { schema_version = 1, user_id = UserId, product_id = product, environment, status })));
-        var error = await Assert.ThrowsAsync<AccountException>(() => client.RedeemAccessCodeAsync(Session, "admin", TestContext.Current.CancellationToken));
-        Assert.Equal(AccountFailure.InvalidResponse, error.Failure);
-    }
-
-    [Fact]
-    public async Task CodeRedemptionRejectsAnotherAccountsResponse()
-    {
-        using var client = Client((_, _) => Task.FromResult(Json(new { schema_version = 1, user_id = Guid.NewGuid(), product_id = "unfold", environment = "live", status = "redeemed" })));
-        var error = await Assert.ThrowsAsync<AccountException>(() => client.RedeemAccessCodeAsync(Session, "admin", TestContext.Current.CancellationToken));
-        Assert.Equal(AccountFailure.InvalidResponse, error.Failure);
-    }
-
 }

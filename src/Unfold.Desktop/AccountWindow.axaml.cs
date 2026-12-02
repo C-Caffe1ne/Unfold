@@ -24,7 +24,7 @@ public sealed partial class AccountWindow : Window
         return new(content, new DesktopAccountService(content));
     }
     internal AccountWindow(AccountScreenModel model, Func<Task>? quit = null,
-        bool requiresPurchase = false, Func<bool>? allowClose = null, Action<AppLanguage>? changeLanguage = null)
+        bool requiresSignIn = false, Func<bool>? allowClose = null, Action<AppLanguage>? changeLanguage = null)
     {
         AvaloniaXamlLoader.Load(this);
         NativeWindowChrome.Configure(this);
@@ -47,28 +47,14 @@ public sealed partial class AccountWindow : Window
         this.FindControl<Button>("AccountPrimary")!.Click += async (_, _) =>
         {
             await Model.PrimaryAsync();
-            if (Model.PurchaseReady) Close();
+            if (Model.SignedIn) Close();
         };
-        this.FindControl<Button>("AccountSecondary")!.Click += async (_, _) => await Model.SecondaryAsync();
-        var codeDialogOpen = false;
-        this.FindControl<Button>("AccountCode")!.Click += async (_, _) =>
-        {
-            if (codeDialogOpen || !Model.CanRedeemCode) return;
-            codeDialogOpen = true;
-            try
-            {
-                var copy = Model.Copy;
-                var redeemed = await Ui.PromptCode(this, copy.CodeDialogTitle, copy.CodeLabel, copy.CodeConfirmButton,
-                    copy.CancelButton, Model.RedeemCodeAsync);
-                if (redeemed && Model.PurchaseReady) Close();
-            }
-            finally { codeDialogOpen = false; }
-        };
+        this.FindControl<Button>("AccountSecondary")!.Click += (_, _) => Model.Secondary();
         Closing += (_, args) =>
         {
-            if (!requiresPurchase || Model.PurchaseReady || allowClose?.Invoke() == true) return;
+            if (!requiresSignIn || Model.SignedIn || allowClose?.Invoke() == true) return;
             args.Cancel = true;
-            // The title bar close button cannot dismiss the purchase gate; it offers the same quit as the visible button.
+            // The title bar close button cannot dismiss the sign-in gate; it offers the same quit as the visible button.
             if (!args.IsProgrammatic && args.CloseReason == WindowCloseReason.WindowClosing && quit is not null)
                 Dispatcher.UIThread.Post(() => _ = quit());
         };

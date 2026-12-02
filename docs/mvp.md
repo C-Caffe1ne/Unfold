@@ -15,7 +15,7 @@ Recheck all worktrees and the latest deployment before implementation;
 `release/mvp` is an older source.
 The application uses C#/.NET 10 and Avalonia. [Product direction](product-direction.md)
 and [development plan](development-plan.md) describe the paid-value hypotheses.
-Account and purchase-access flows exist in the desktop source; their production
+The free app keeps only Google sign-in in the desktop source; its production
 verification is separate from the local break and pet diagnostics.
 
 The approved [companion P1 plan](plans/2026-10-20-companion-p1.md) is implemented:

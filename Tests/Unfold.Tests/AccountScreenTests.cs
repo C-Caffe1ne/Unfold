@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -31,81 +32,63 @@ public class AccountPresentationTests
     }
 
     [Fact]
-    public void EditedCopyAndIndependentCurrencyPricesLoadWithoutCodeChanges()
+    public void EditedCopyLoadsWithoutCodeChangesAndInvalidJsonFallsBack()
     {
         using var dir = new TempDirectory();
         var content = AccountScreenContent.Load();
-        content = content with { Brand = "Changed", Copy = content.Copy with { WelcomeTitle = "Changed title" },
-            Markets = [content.Markets[0] with { AmountMinor = 5900 }, content.Markets[1]] };
+        content = content with { Brand = "Changed", Copy = content.Copy with { WelcomeTitle = "Changed title" } };
         var path = Path.Combine(dir.Path, "entry-screen.json");
         File.WriteAllText(path, JsonSerializer.Serialize(content, AccountScreenContent.JsonOptions));
         var edited = AccountScreenContent.Load(path);
-        Assert.Equal("Changed title", edited.Copy.WelcomeTitle);
-        Assert.Equal("5,900원", edited.Markets[0].DisplayPrice);
-        Assert.Equal("US$2.99", edited.Markets[1].DisplayPrice);
+        Assert.Equal("Changed", edited.Brand); Assert.Equal("Changed title", edited.Copy.WelcomeTitle);
         File.WriteAllText(path, "{invalid json");
         Assert.Equal("unfold", AccountScreenContent.Load(path).Brand);
-        Assert.Equal("4,900원", AccountScreenContent.Load(path).Markets[0].DisplayPrice);
+    }
+
+    [Fact]
+    public void OlderPresentationFilesWithPricesAndPurchaseCopyStillLoad()
+    {
+        var json = JsonNode.Parse(File.ReadAllText(Path.Combine(AccountScreenContent.AssetRoot, "entry-screen.json")))!.AsObject();
+        json["defaultMarket"] = "GLOBAL";
+        json["markets"] = JsonNode.Parse("""[{ "id": "GLOBAL", "label": "USD", "currency": "USD", "amountMinor": 299, "minorUnitDigits": 2, "prefix": "US$", "suffix": "" }]""");
+        json["copy"]!["purchaseButton"] = "구매하기";
+        var content = AccountScreenContent.Parse(json.ToJsonString());
+        Assert.Equal(AccountScreenContent.Load().Copy, content.Copy);
     }
 
     [Fact]
     public void InvalidPresentationFallsBackAndImageCannotEscapeAssetDirectory()
     {
         var content = AccountScreenContent.Load();
-        foreach (var invalid in new[] { content with { CompanionImage = "../../other.png" }, content with { Markets = [] },
-            content with { DefaultMarket = "missing" }, content with { Copy = content.Copy with { WelcomeTitle = null! } } })
+        foreach (var invalid in new[] { content with { CompanionImage = "../../other.png" },
+            content with { Copy = content.Copy with { WelcomeTitle = null! } } })
             Assert.Throws<InvalidDataException>(() => AccountScreenContent.Parse(JsonSerializer.Serialize(invalid, AccountScreenContent.JsonOptions)));
     }
 
     [Fact]
-    public async Task UnknownPurchaseIsRetryableAndNeverTreatedAsUnowned()
-    {
-        var service = new FakeAccountService { PurchaseError = new(AccountFailure.Unavailable) };
-        using var model = new AccountScreenModel(AccountScreenContent.Load(), service);
-        await model.PrimaryAsync();
-        Assert.True(model.IsPurchase); Assert.True(model.PurchaseUnknown); Assert.True(model.CanPrimary);
-        Assert.Equal(model.Copy.RetryButton, model.PrimaryText);
-        Assert.Equal("person@example.test", model.Email);
-        service.PurchaseError = null;
-        await model.PrimaryAsync();
-        Assert.Equal(1, service.SignInCalls); Assert.Equal(2, service.PurchaseCalls);
-        Assert.False(model.PurchaseUnknown); Assert.False(model.PurchaseReady); Assert.True(model.CanPrimary);
-        Assert.Equal(model.Copy.PurchaseButton, model.PrimaryText);
-        Assert.Equal("", model.Status);
-        model.Secondary();
-        Assert.True(model.IsLogin); Assert.False(model.PurchaseUnknown); Assert.False(model.PurchaseReady);
-    }
-
-    [Fact]
-    public async Task KoreanCheckoutOpensOnceThenPurchaseIsCheckedExplicitly()
+    public async Task GoogleSignInIsTheOnlyStepAndSignsInWithoutAPurchaseCheck()
     {
         var service = new FakeAccountService();
         using var model = new AccountScreenModel(AccountScreenContent.Load(), service);
+        AccountSession? published = null; model.SessionChanged += value => published = value;
+        Assert.Equal(model.Copy.GoogleButton, model.PrimaryText); Assert.True(model.CanPrimary);
         await model.PrimaryAsync();
-        Assert.True(model.IsPurchase); Assert.Equal(model.Copy.PurchaseButton, model.PrimaryText);
-        await model.PrimaryAsync();
-        Assert.Equal(1, service.CheckoutCalls); Assert.True(model.CheckoutStarted);
-        Assert.Equal(model.Copy.CheckPurchaseButton, model.PrimaryText);
-        Assert.Equal(model.Copy.CheckoutWaiting, model.Status);
-        await model.PrimaryAsync();
-        Assert.Equal(2, service.PurchaseCalls); Assert.Equal(model.Copy.PurchaseNotFound, model.Status);
-        Assert.Equal(1, service.CheckoutCalls);
-        service.Purchase = PurchaseAccess.Active;
-        await model.PrimaryAsync();
-        Assert.True(model.PurchaseReady); Assert.Equal(model.Copy.ReadyStatus, model.Status);
+        Assert.True(model.SignedIn); Assert.False(model.CanPrimary); Assert.Equal("", model.Status);
+        Assert.Equal(1, service.SignInCalls); Assert.Equal("person@example.test", published!.Email);
     }
 
     [Fact]
-    public async Task SignInErrorsStayOnLoginAndActiveStatusOnlyComesFromServer()
+    public async Task SignInErrorsStayOnLoginAndAllowRetry()
     {
         var service = new FakeAccountService { SignInError = new(AccountFailure.Unavailable) };
         using var model = new AccountScreenModel(AccountScreenContent.Load(), service);
         await model.PrimaryAsync();
-        Assert.True(model.IsLogin); Assert.Equal(0, service.PurchaseCalls); Assert.True(model.CanPrimary);
-        service.SignInError = null; service.Purchase = PurchaseAccess.Active;
+        Assert.False(model.SignedIn); Assert.True(model.CanPrimary); Assert.Equal(model.Copy.SignInFailed, model.Status);
+        service.SignInError = new(AccountFailure.SessionStorageUnavailable);
+        await model.PrimaryAsync(); Assert.Equal(model.Copy.SessionStorageUnavailable, model.Status);
+        service.SignInError = null;
         await model.PrimaryAsync();
-        Assert.True(model.PurchaseReady); Assert.Equal(model.Copy.ReadyStatus, model.Status);
-        model.Secondary(); Assert.False(model.PurchaseReady);
+        Assert.True(model.SignedIn); Assert.Equal(3, service.SignInCalls);
     }
 
     [Fact]
@@ -117,9 +100,10 @@ public class AccountPresentationTests
         var task = model.PrimaryAsync();
         await model.PrimaryAsync();
         Assert.Equal(1, service.SignInCalls); Assert.True(model.IsBusy);
+        Assert.Equal(model.Copy.SigningInButton, model.PrimaryText);
         model.Secondary(); pending.SetResult(FakeAccountService.Session);
         await task;
-        Assert.True(model.IsLogin); Assert.False(model.IsBusy); Assert.Equal(0, service.PurchaseCalls);
+        Assert.False(model.SignedIn); Assert.False(model.IsBusy);
         Assert.Equal(model.Copy.SignInCancelled, model.Status);
     }
 
@@ -129,7 +113,7 @@ public class AccountPresentationTests
         var service = new FakeAccountService { SignIn = async token => { await Task.Delay(Timeout.Infinite, token); return FakeAccountService.Session; } };
         var model = new AccountScreenModel(AccountScreenContent.Load(), service);
         var task = model.PrimaryAsync(); model.Dispose(); await task;
-        Assert.True(service.Disposed); Assert.Equal(0, service.PurchaseCalls); Assert.True(model.IsLogin);
+        Assert.True(service.Disposed); Assert.False(model.SignedIn);
     }
 }
 
@@ -138,52 +122,24 @@ internal sealed class FakeAccountService : IAccountScreenService
     public static AccountSession Session => new(Guid.NewGuid(), "private-access", "private-refresh", DateTimeOffset.UtcNow.AddHours(1), "person@example.test");
     public bool CanSignIn { get; set; } = true;
     public int SignInCalls { get; private set; }
-    public int PurchaseCalls { get; private set; }
-    public int CheckoutCalls { get; private set; }
-    public int RedeemCalls { get; private set; }
-    public Func<AccountSession, string, CancellationToken, Task<AccessCodeResult>>? Redeem { get; set; }
     public int SignOutCalls { get; private set; }
-    public int RefreshCalls { get; private set; }
     public int RestoreCalls { get; private set; }
     public int ClearCalls { get; private set; }
     public Func<CancellationToken, Task<AccountSession?>>? RestoreSession { get; set; }
     public Func<Task>? ClearSavedSession { get; set; }
     public Func<AccountSession, CancellationToken, Task>? SignOut { get; set; }
-    public Func<AccountSession, CancellationToken, Task<AccountSession>>? RefreshSession { get; set; }
-    public Func<AccountSession, CancellationToken, Task<PurchaseAccess>>? PurchaseCheck { get; set; }
     public bool Disposed { get; private set; }
-    public PurchaseAccess Purchase { get; set; } = PurchaseAccess.Unowned;
     public AccountException? SignInError { get; set; }
-    public AccountException? PurchaseError { get; set; }
-    public AccountException? CheckoutError { get; set; }
     public Func<CancellationToken, Task<AccountSession>>? SignIn { get; set; }
-    public HashSet<string> EnabledMarkets { get; } = ["KR", "GLOBAL"];
-    public bool CanCheckout(string market) => EnabledMarkets.Contains(market);
     public Task<AccountSession> SignInAsync(CancellationToken token)
     {
         SignInCalls++;
         return SignInError is not null ? Task.FromException<AccountSession>(SignInError) : SignIn?.Invoke(token) ?? Task.FromResult(Session);
     }
-    public Task<PurchaseAccess> CheckPurchaseAsync(AccountSession session, CancellationToken token)
-    {
-        PurchaseCalls++;
-        return PurchaseError is not null ? Task.FromException<PurchaseAccess>(PurchaseError)
-            : PurchaseCheck?.Invoke(session, token) ?? Task.FromResult(Purchase);
-    }
-    public Task<AccessCodeResult> RedeemCodeAsync(AccountSession session, string code, CancellationToken token)
-    {
-        RedeemCalls++;
-        return Redeem?.Invoke(session, code, token) ?? Task.FromResult(AccessCodeResult.InvalidCode);
-    }
     public Task SignOutAsync(AccountSession session, CancellationToken token)
     {
         SignOutCalls++;
         return SignOut?.Invoke(session, token) ?? Task.CompletedTask;
-    }
-    public Task<AccountSession> RefreshSessionAsync(AccountSession session, CancellationToken token)
-    {
-        RefreshCalls++;
-        return RefreshSession?.Invoke(session, token) ?? Task.FromResult(new AccountSession(session.UserId, "refreshed-access", "refreshed-refresh", DateTimeOffset.UtcNow.AddHours(1), session.Email));
     }
     public Task<AccountSession?> RestoreSessionAsync(CancellationToken token)
     {
@@ -191,13 +147,6 @@ internal sealed class FakeAccountService : IAccountScreenService
         return RestoreSession?.Invoke(token) ?? Task.FromResult<AccountSession?>(null);
     }
     public Task ClearSavedSessionAsync() { ClearCalls++; return ClearSavedSession?.Invoke() ?? Task.CompletedTask; }
-    public Task StartCheckoutAsync(AccountSession session, string market, Guid requestId, CancellationToken token)
-    {
-        CheckoutCalls++;
-        Assert.NotEqual(Guid.Empty, requestId);
-        Assert.Contains(market, EnabledMarkets);
-        return CheckoutError is not null ? Task.FromException(CheckoutError) : Task.CompletedTask;
-    }
     public void Dispose() => Disposed = true;
 }
 
@@ -220,7 +169,7 @@ public class AccountWindowTests
     }
 
     [AvaloniaFact]
-    public async Task ALayoutRendersLoginAndPurchaseWithSharedThemesAndFitsMinimumSize()
+    public void ALayoutRendersLoginWithSharedThemesAndFitsMinimumSize()
     {
         var previous = DesignSystem.CurrentTheme;
         try
@@ -242,29 +191,16 @@ public class AccountWindowTests
                 Assert.IsType<SvgImage>(googleIcon.Source);
                 Assert.True(googleIcon.IsVisible);
                 Assert.Equal(new Size(24, 24), googleIcon.Bounds.Size);
+                foreach (var removed in new[] { "AccountPrice", "AccountCode", "AccountMarket" })
+                    Assert.Null(window.FindControl<Control>(removed));
+                Assert.False(window.FindControl<Button>("AccountSecondary")!.IsVisible);
                 Capture(window, "login-" + theme.Id);
-                await model.PrimaryAsync(); Layout();
-                Assert.False(googleIcon.IsVisible);
-                Assert.Equal(model.Copy.PurchaseTitle, window.FindControl<TextBlock>("AccountHeading")!.Text);
-                Assert.True(window.FindControl<Button>("AccountPrimary")!.IsEnabled);
-                Assert.Equal("US$2.99", window.FindControl<TextBlock>("AccountPrice")!.Text);
-                Assert.Null(window.FindControl<ComboBox>("AccountMarket"));
-                Capture(window, "purchase-" + theme.Id);
-                model.SelectedMarket = model.Markets[0]; Layout();
-                Assert.Equal("4,900원", model.Price);
-                Assert.Equal("4,900원", window.FindControl<TextBlock>("AccountPrice")!.Text);
                 window.Width = 640; window.Height = 560; Layout();
                 AssertInside(window, window.FindControl<Button>("AccountQuit")!);
-                var codeButton = window.FindControl<Button>("AccountCode")!;
-                Assert.True(codeButton.IsVisible);
-                AssertInside(window, codeButton);
-                Assert.Null(window.FindControl<TextBlock>("AccountFooterPrice"));
-                Assert.Null(window.FindControl<Button>("AccountOpenApp"));
                 var scroll = window.FindControl<ScrollViewer>("AccountFormScroll")!;
                 Assert.True(scroll.Extent.Width <= scroll.Viewport.Width + 1);
                 scroll.ScrollToEnd(); Layout();
                 AssertInside(window, window.FindControl<Button>("AccountPrimary")!);
-                AssertInside(window, window.FindControl<Button>("AccountSecondary")!);
                 Capture(window, "minimum-" + theme.Id);
                 window.Close();
             }
@@ -273,10 +209,9 @@ public class AccountWindowTests
     }
 
     [AvaloniaFact]
-    public async Task VerifiedPurchaseClosesTheAccountScreenWithoutASeparateOpenButton()
+    public async Task SignInClosesTheAccountScreenWithoutASeparateOpenButton()
     {
-        var service = new FakeAccountService { Purchase = PurchaseAccess.Active };
-        var window = new AccountWindow(new(AccountScreenContent.Load(), service));
+        var window = new AccountWindow(new(AccountScreenContent.Load(), new FakeAccountService()), requiresSignIn: true);
         window.Show(); Layout();
         Assert.Null(window.FindControl<Button>("AccountOpenApp"));
         window.FindControl<Button>("AccountPrimary")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -285,8 +220,18 @@ public class AccountWindowTests
             Layout();
             await Task.Delay(10, TestContext.Current.CancellationToken);
         }
-        Assert.True(window.Model.PurchaseReady);
+        Assert.True(window.Model.SignedIn);
         Assert.False(window.IsVisible);
+    }
+
+    [AvaloniaFact]
+    public void RequiredSignInCannotBeDismissedBeforeLogin()
+    {
+        var allowed = false;
+        var window = new AccountWindow(new(AccountScreenContent.Load(), new FakeAccountService()), requiresSignIn: true, allowClose: () => allowed);
+        window.Show(); Layout();
+        window.Close(); Layout(); Assert.True(window.IsVisible);
+        allowed = true; window.Close(); Layout(); Assert.False(window.IsVisible);
     }
 
     [AvaloniaFact]

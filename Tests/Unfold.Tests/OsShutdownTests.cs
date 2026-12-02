@@ -39,7 +39,7 @@ public class OsShutdownTests
     }
 
     [AvaloniaFact]
-    public async Task OsShutdownClosesThePurchaseGateAndDisposesItsServiceWithoutSigningOut()
+    public async Task OsShutdownClosesTheSignInGateAndDisposesItsServiceWithoutSigningOut()
     {
         using var scope = new Scope();
         await scope.Runtime.Start(false);

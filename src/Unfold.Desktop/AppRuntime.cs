@@ -147,8 +147,8 @@ public sealed partial class AppRuntime : IDisposable
         DiagnosticMode = diagnostic;
         if (diagnostic) MotionPreference.Source = static () => false;
         backgroundStart = background;
-        purchaseGateEnabled = !diagnostic;
-        accountStartupPending = purchaseGateEnabled;
+        signInRequired = !diagnostic;
+        accountStartupPending = signInRequired;
         settingsWindow = new(this); desktop.MainWindow = settingsWindow;
         settingsWindow.Activated += (_, _) => TryShowStartupUpdate();
         instanceActivation = new SingleInstance(() =>
@@ -168,7 +168,7 @@ public sealed partial class AppRuntime : IDisposable
             await Reload();
             if (disposed || quitting) return;
             BuildTray();
-            if (purchaseGateEnabled)
+            if (signInRequired)
             {
                 Clock.Stop(monotonic.Elapsed);
                 if (accountStartupPending) await RestoreAccountAtStartup();
@@ -237,7 +237,6 @@ public sealed partial class AppRuntime : IDisposable
     private void Tick()
     {
         if (!AccessAllowed) return;
-        if (purchaseGateEnabled && DateTimeOffset.UtcNow >= nextAccessCheck) _ = RecheckPurchaseAccess();
         TimeSpan idle;
         try { idle = PlatformServices.IdleTime(); ActivityError = null; }
         catch (Exception error) { idle = TimeSpan.FromDays(1); if (ActivityError != error.Message) AppPaths.Log(error); ActivityError = error.Message; }
@@ -264,7 +263,7 @@ public sealed partial class AppRuntime : IDisposable
         if (trayPet is not null) trayPet.IsEnabled = AccessAllowed;
         if (!AccessAllowed)
         {
-            TrayStatus = new(L.T("로그인·구매 확인 필요"), L.T("Unfold · 로그인·구매 확인 필요"));
+            TrayStatus = new(L.T("로그인 필요"), L.T("Unfold · 로그인 필요"));
             if (tray is not null) tray.ToolTipText = TrayStatus.ToolTip;
             if (trayStatus is not null) trayStatus.Header = TrayStatus.Status;
         }
@@ -303,7 +302,7 @@ public sealed partial class AppRuntime : IDisposable
     }
     private void ShowAccount(AccountScreenModel model)
     {
-        var window = new AccountWindow(model, Quit, purchaseGateEnabled, () => disposed || quitting || AccountSignOutPending, SetLanguage);
+        var window = new AccountWindow(model, Quit, signInRequired, () => disposed || quitting || AccountSignOutPending, SetLanguage);
         accountWindow = window;
         window.Activated += (_, _) => TryShowStartupUpdate();
         window.Closed += async (_, _) =>
@@ -311,14 +310,14 @@ public sealed partial class AppRuntime : IDisposable
             model.SessionChanged -= AccountSessionChanged;
             accountWindow = null;
             if (disposed || quitting) return;
-            if (purchaseGateEnabled)
+            if (signInRequired)
             {
                 if (AccountSignOutPending) return;
-                if (model.PurchaseReady && accountSession is not null) await GrantPurchaseAccess(!model.RestoredAutomatically || !backgroundStart);
+                if (model.SignedIn && accountSession is not null) await GrantAccess(!model.RestoredAutomatically || !backgroundStart);
                 else ShowAccount();
                 return;
             }
-            // This records only dismissal of a welcome screen, never authentication or purchase.
+            // This records only dismissal of a welcome screen, never authentication.
             try { File.WriteAllText(accountWelcomeFile, AccountWelcomeRevision); }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException) { AppPaths.Log(error); }
             ShowSettings();
@@ -333,7 +332,7 @@ public sealed partial class AppRuntime : IDisposable
         if (disposed || AccountSignOutPending) return;
         AccountSignOutPending = true;
         CancelAccountRestore();
-        LockPurchaseAccess();
+        LockAccess();
         var session = accountSession;
         accountSession = null;
         accountWindow?.Close();

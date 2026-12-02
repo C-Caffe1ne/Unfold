@@ -5,7 +5,7 @@
         Width="940" Height="620" MinWidth="640" MinHeight="560"
         Title="{Binding Copy.WindowTitle}" WindowStartupLocation="CenterScreen"
         Classes="unfold-page">
-  <!-- Layout lives here; copy and display prices live in Assets/Account/entry-screen.json.
+  <!-- Layout lives here; copy lives in Assets/Account/entry-screen.json.
        Brushes refer to the same mutable theme tokens as the rest of the desktop app. -->
   <Window.Styles>
     <Style Selector="TextBlock.account-heading">
@@ -27,14 +27,9 @@
   <Border Name="AccountFrame" Margin="12" Padding="24" CornerRadius="{x:Static local:DesignSystem.FrameRadius}"
           Background="{x:Static local:DesignSystem.Shell}" BorderBrush="{x:Static local:DesignSystem.Outline}" BorderThickness="1">
     <Grid RowDefinitions="Auto,24,*,20,Auto">
-      <Grid Name="AccountDragHandle" ColumnDefinitions="*,Auto" Height="30" Background="Transparent">
+      <Grid Name="AccountDragHandle" Height="30" Background="Transparent">
         <Image Name="AccountBrandLogo" Width="110" Height="30" Stretch="Uniform"
                HorizontalAlignment="Left" VerticalAlignment="Center" AutomationProperties.Name="{Binding Content.Brand}" />
-        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-          <TextBlock Text="{Binding Step}" Classes="account-caption" VerticalAlignment="Center" />
-          <Ellipse Width="7" Height="7" Fill="{x:Static local:DesignSystem.Accent}" />
-          <Ellipse Width="7" Height="7" Fill="{x:Static local:DesignSystem.OutlineStrong}" Opacity="0.4" IsVisible="{Binding IsLogin}" />
-        </StackPanel>
       </Grid>
       <Grid Grid.Row="2" ColumnDefinitions="*,24,*">
         <Border Name="AccountPetPanel" Background="{x:Static local:DesignSystem.Raised}" CornerRadius="{x:Static local:DesignSystem.CardRadius}" Padding="16">
@@ -43,23 +38,16 @@
         </Border>
         <ScrollViewer Name="AccountFormScroll" Grid.Column="2" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
           <StackPanel Name="AccountForm" Spacing="18" Margin="8,24" VerticalAlignment="Center">
-            <TextBlock Text="{Binding Step}" Classes="account-caption" />
-            <TextBlock Name="AccountHeading" Text="{Binding Heading}" Classes="account-heading" />
-            <TextBlock Text="{Binding Email}" Classes="account-caption" IsVisible="{Binding IsPurchase}" MaxLines="2" TextTrimming="CharacterEllipsis" />
-            <StackPanel Spacing="8" IsVisible="{Binding IsPurchase}">
-              <TextBlock Text="{Binding Copy.ProductLabel}" Classes="account-caption" />
-              <TextBlock Name="AccountPrice" Text="{Binding Price}" FontSize="32" FontWeight="SemiBold" />
-            </StackPanel>
+            <TextBlock Text="{Binding Copy.LoginStep}" Classes="account-caption" />
+            <TextBlock Name="AccountHeading" Text="{Binding Copy.WelcomeTitle}" Classes="account-heading" />
             <TextBlock Name="AccountStatus" Text="{Binding Status}" Classes="account-caption" IsVisible="{Binding HasStatus}" />
-            <Button Name="AccountPrimary" IsEnabled="{Binding CanPrimary}" Classes="unfold-action account-primary"
-                    Classes.primary="{Binding IsPurchase}" Classes.quiet="{Binding IsLogin}">
+            <Button Name="AccountPrimary" IsEnabled="{Binding CanPrimary}" Classes="unfold-action account-primary quiet">
               <StackPanel Orientation="Horizontal" Spacing="12">
-                <Image Name="AccountGoogleIcon" Width="24" Height="24" Stretch="Uniform"
-                       IsVisible="{Binding IsLogin}" VerticalAlignment="Center" />
+                <Image Name="AccountGoogleIcon" Width="24" Height="24" Stretch="Uniform" VerticalAlignment="Center" />
                 <TextBlock Text="{Binding PrimaryText}" VerticalAlignment="Center" />
               </StackPanel>
             </Button>
-            <Button Name="AccountSecondary" Content="{Binding SecondaryText}" IsVisible="{Binding ShowSecondary}" Classes="unfold-action quiet" HorizontalAlignment="Stretch" />
+            <Button Name="AccountSecondary" Content="{Binding Copy.CancelButton}" IsVisible="{Binding IsBusy}" Classes="unfold-action quiet" HorizontalAlignment="Stretch" />
           </StackPanel>
         </ScrollViewer>
       </Grid>
@@ -68,10 +56,7 @@
           <Button Name="AccountQuit" Content="{Binding Copy.QuitButton}" Classes="unfold-action quiet danger" />
           <TextBlock Text="{Binding Copy.Copyright}" Classes="account-caption" VerticalAlignment="Center" />
         </StackPanel>
-        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="12">
-          <ComboBox Name="AccountLanguage" Classes="home-choice" Width="160" VerticalAlignment="Center" IsVisible="False" />
-          <Button Name="AccountCode" IsVisible="{Binding ShowCode}" IsEnabled="{Binding CanRedeemCode}" Content="{Binding Copy.CodeButton}" Classes="unfold-action quiet" />
-        </StackPanel>
+        <ComboBox Name="AccountLanguage" Grid.Column="2" Classes="home-choice" Width="160" VerticalAlignment="Center" IsVisible="False" />
       </Grid>
     </Grid>
   </Border>

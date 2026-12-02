@@ -21,7 +21,7 @@ public sealed partial class AppRuntime
     }
 
     /// <summary>Saves the language and redraws every open surface in it. Edited pet dialogue is kept.
-    /// Presentation only, so it is allowed before sign-in and purchase.</summary>
+    /// Presentation only, so it is allowed before sign-in.</summary>
     internal void SetLanguage(AppLanguage language)
     {
         if (disposed || quitting) return;

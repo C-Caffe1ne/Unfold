@@ -99,7 +99,7 @@ public class AppUpdateUiTests
     {
         using var scope = new Scope(); var backend = new UpdateTestBackend();
         var restore = new TaskCompletionSource<AccountSession?>();
-        var service = new FakeAccountService { RestoreSession = _ => restore.Task, Purchase = PurchaseAccess.Active };
+        var service = new FakeAccountService { RestoreSession = _ => restore.Task };
         scope.Runtime.AccountServiceFactory = () => service; scope.Runtime.SetUpdateBackend(backend);
         var start = scope.Runtime.Start(false); await Wait(() => service.RestoreCalls == 1);
         Assert.Null(scope.Runtime.ActiveUpdate); Assert.Null(scope.Runtime.ActiveAccount);
@@ -117,7 +117,7 @@ public class AppUpdateUiTests
     {
         using var scope = new Scope(); var backend = new UpdateTestBackend { CheckGate = new() };
         scope.Runtime.AccountServiceFactory = () => new FakeAccountService
-        { RestoreSession = _ => Task.FromResult<AccountSession?>(FakeAccountService.Session), Purchase = PurchaseAccess.Active };
+        { RestoreSession = _ => Task.FromResult<AccountSession?>(FakeAccountService.Session) };
         scope.Runtime.SetUpdateBackend(backend); await scope.Runtime.Start(true);
         backend.CheckGate.SetResult(); await Wait(() => scope.Runtime.Updates.State == AppUpdateState.Available);
         Assert.Null(scope.Runtime.ActiveUpdate); Assert.False(scope.MainWindow!.IsVisible);
@@ -172,7 +172,7 @@ public class AppUpdateUiTests
     }
 
     [AvaloniaFact]
-    public async Task RuntimeExposesUpdatesWithoutPurchaseAccessAndDoesNotDuplicateTheWindow()
+    public async Task RuntimeExposesUpdatesBeforeSignInAndDoesNotDuplicateTheWindow()
     {
         using var scope = new Scope(); var backend = new UpdateTestBackend();
         scope.Runtime.AccountServiceFactory = () => new FakeAccountService();

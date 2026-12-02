@@ -42,8 +42,7 @@ Closing Settings keeps Unfold running. Use **Unfold 종료** in the tray menu to
 - Custom pets from GLB, GIF/WebP/APNG animations, common videos (MP4/MOV/M4V/WebM/MKV/AVI), or still images, with automatic thin element outlines for GLB, editing and confirmed deletion of installed custom pets.
 - WAV/MP3/OGG effects, percentage volume displays and previews that finish naturally.
 - Startup update notices with release notes when a newer version is available.
-- Google sign-in, checkout/purchase-confirmation screens, email display and sign-out.
-- Account-bound free access codes for testers, restored after sign-in without entering the code again.
+- Google sign-in, email display and sign-out.
 - Opt-in launch at login; configure it from the published app in its final location.
 
 Transparent-pixel click-through is implemented for Windows and macOS. Visible pet pixels
@@ -54,10 +53,9 @@ and distribution readiness are tracked separately from automated tests in the
 The unused pixel editor and routine/profile authoring components have been removed.
 Existing pet sources, routine/profile settings and history remain compatible.
 See [MVP scope](docs/mvp.md) for the full boundary.
-The beta requires Google sign-in and either a verified Live purchase or a valid account-bound free grant.
-Testers can redeem their supplied access code from the bottom-right code button after sign-in.
-Saved sign-in is restored before the account window opens. Production OAuth and
-payment checks are tracked separately in the [account guide](docs/account-screen.md).
+Unfold is free. It requires Google sign-in only; there is no purchase or access code.
+Saved sign-in is restored before the account window opens. Production OAuth
+checks are tracked separately in the [account guide](docs/account-screen.md).
 Public Beta v1.1.4 Mac installers are Developer ID signed and notarized; Windows
 installers are unsigned. See the [compatibility and review guide](docs/personalization.md).
 The [pet pack guide](docs/pet-packs.md) explains local installation and recovery.
